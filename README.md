@@ -13,6 +13,36 @@ single 0.8 MB exe that needs no .NET runtime installed.
 
 Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overlay) and the tray icon.
 
+## Requirements
+
+- 64-bit (x64) Windows 10 or 11. It is developed and tested on Windows 11 only.
+- Nothing else to run it: no .NET runtime, no installer, no administrator rights.
+- Moving a window to another desktop needs Windows 11 24H2 or later. Jumping to a desktop works on
+  older versions too, in a slower way.
+
+## Install
+
+In PowerShell:
+
+```
+irm https://raw.githubusercontent.com/knilecrack/skocko/main/install.ps1 | iex
+```
+
+This downloads `skocko.exe` and a default `skocko.ini` from the
+[latest release](https://github.com/knilecrack/skocko/releases/latest) into `%LOCALAPPDATA%\Skocko`,
+registers it to start at logon and starts it. Run it again to update; your `skocko.ini` is kept.
+Or download the two files yourself and put them anywhere.
+
+The exe is not signed, and it watches the keyboard to see its hotkeys, so an antivirus may ask about it.
+
+To remove it:
+
+```
+Start-Process "$env:LOCALAPPDATA\Skocko\skocko.exe" '--startup','off' -Wait
+Start-Process "$env:LOCALAPPDATA\Skocko\skocko.exe" '--exit' -Wait
+Remove-Item "$env:LOCALAPPDATA\Skocko" -Recurse
+```
+
 ## Build
 
 Needs the .NET 11 SDK and the Visual Studio C++ build tools (for the Native AOT linker). Windows x64 only.

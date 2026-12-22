@@ -28,6 +28,8 @@
          looks each DLL up when it is first called, which pulls its library loader into the exe. -->
     <DirectPInvoke Include="kernel32;user32;advapi32;ole32;shell32;dwmapi" />
     <NativeLibrary Include="shell32.lib;dwmapi.lib" />
+    <!-- Keep the build machine's folder out of the exe: it only records the name of its pdb -->
+    <LinkerArg Include="/PDBALTPATH:skocko.pdb" />
     <!-- The self test checks are compiled into the exe -->
     <Compile Include="..\test\**\*.cs" />
     <None Update="skocko.ini" CopyToOutputDirectory="PreserveNewest" />
