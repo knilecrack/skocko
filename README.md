@@ -1,8 +1,11 @@
 # skocko
 
-A C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher) with the UI removed.
-It runs in the background with no window and no tray icon, and is compiled with Native AOT into a
-single 0.8 MB exe that needs no .NET runtime installed.
+Two shortcuts Windows is missing: <kbd>Alt</kbd>+<kbd>`</kbd> to switch between the windows of the same app,
+and a number key to jump straight to a virtual desktop.
+
+It is a C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher) with the UI removed:
+it runs in the background with no window and no tray icon, as a single 0.8 MB exe that needs no .NET
+runtime installed. The name is *skočko*, the little jumper.
 
 ## What it does
 
@@ -27,8 +30,6 @@ and go there with it. Off by default, needs Windows 11 24H2 or later.
 
 ![Carrying a window to the next virtual desktop](docs/gifs/move-window.gif)
 
-Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overlay) and the tray icon.
-
 ## Requirements
 
 - 64-bit (x64) Windows 10 or 11. It is developed and tested on Windows 11 only.
@@ -40,31 +41,25 @@ Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overla
 
 In PowerShell:
 
-```
+```powershell
 irm https://raw.githubusercontent.com/knilecrack/skocko/main/install.ps1 | iex
 ```
 
 This downloads `skocko.exe` and a default `skocko.ini` from the
 [latest release](https://github.com/knilecrack/skocko/releases/latest) into `%LOCALAPPDATA%\Skocko`,
-registers it to start at logon and starts it. Run it again to update; your `skocko.ini` is kept.
-Or download the two files yourself and put them anywhere.
+registers it to start at logon and starts it. <kbd>Alt</kbd>+<kbd>`</kbd> works right away.
+Run it again to update; your `skocko.ini` is kept.
+
+Or download the two files yourself, put them anywhere and run `skocko.exe`.
 
 The exe is not signed, and it watches the keyboard to see its hotkeys, so an antivirus may ask about it.
 
-To remove it:
+### Uninstall
 
-```
+```powershell
 Start-Process "$env:LOCALAPPDATA\Skocko\skocko.exe" '--startup','off' -Wait
 Start-Process "$env:LOCALAPPDATA\Skocko\skocko.exe" '--exit' -Wait
 Remove-Item "$env:LOCALAPPDATA\Skocko" -Recurse
-```
-
-## Build
-
-Needs the .NET 11 SDK and the Visual Studio C++ build tools (for the Native AOT linker). Windows x64 only.
-
-```
-dotnet publish src -c Release -o publish
 ```
 
 ## Use
@@ -79,25 +74,27 @@ skocko --selftest         exit code 0 if the built-in checks pass
 
 Starting it a second time reloads the config of the running instance instead.
 
+There is no console: nothing is printed, and errors are shown in a message box.
+
 Windows of apps running as administrator can only be switched if skocko runs as
 administrator too. `--startup on` from an elevated prompt registers a scheduled task that starts
 it elevated at logon.
 
 ## Configure
 
-The config file is `%LOCALAPPDATA%\Skocko\skocko.ini`. If that folder doesn't exist, a `skocko.ini`
-next to the exe is used. See [skocko.ini](src/skocko.ini) for all options. The format is the one the
-original uses, so its `window-switcher.ini` can be copied over as is.
+The config file is `%LOCALAPPDATA%\Skocko\skocko.ini`; `skocko --config` opens it. If that folder
+doesn't exist, a `skocko.ini` next to the exe is used.
 
 Changes are picked up automatically within a couple of seconds. An invalid value shows an error
 box, and the previous settings stay in effect.
 
-There is no console, so errors are shown in a message box. Release builds write no log; in a
-Debug build, set `path` in the `[log]` section to write a log file.
+Besides the hotkeys, you can set apps in which the hotkey is left alone, cycle in the order the windows
+were opened instead of most recently used first, stay on the current desktop, skip minimized windows,
+and treat browser profiles as one app. Every option is explained in [skocko.ini](src/skocko.ini).
 
 ### Turn on the desktop hotkeys
 
-Run `skocko --config`, or open `%LOCALAPPDATA%\Skocko\skocko.ini`, and set these under `[switch-desktops]`:
+Set these under `[switch-desktops]`:
 
 ```ini
 [switch-desktops]
@@ -110,6 +107,27 @@ move_window_modifiers = win+ctrl+shift
 |---|---|
 | <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> to <kbd>9</kbd> | Go to that desktop, or back if already there |
 | <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | Take the active window to the previous / next desktop |
+
+## Coming from window-switcher
+
+- The ini format is the same: copy your `window-switcher.ini` to `%LOCALAPPDATA%\Skocko\skocko.ini` as is.
+- Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overlay) and the tray icon.
+  The `trayicon` key and the `[switch-apps]` section are ignored.
+- The tray menu became `--exit`, `--config` and `--startup on|off`.
+- An invalid config is an error box instead of a silent fall back to the defaults.
+- Stop window-switcher before starting skocko: nothing prevents both from running, each
+  answering the same hotkey.
+
+## Build
+
+Needs the .NET 11 SDK and the Visual Studio C++ build tools (for the Native AOT linker). Windows x64 only.
+
+```
+dotnet publish src -c Release -o publish
+dotnet run --project src -- --selftest
+```
+
+Release builds write no log. In a Debug build, set `path` in the `[log]` section of the ini to write a log file.
 
 ## Code
 
@@ -126,9 +144,9 @@ Everything is in `src/`, except the checks in `test/`.
 | `Config.cs` | Ini file and hotkey parsing |
 | `Startup.cs` | Start at logon |
 | `Native.cs` | Win32 declarations |
+| `Log.cs` | Log file, Debug builds only |
 | `test/SelfTest.cs` | Checks behind `--selftest` |
 
 ## License
 
 MIT, like the original. See [LICENSE](LICENSE).
-
