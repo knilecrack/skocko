@@ -71,6 +71,14 @@ static class SelfTest
         Check(all.Count > 0);
         WindowList.List(false, false, false, false);
 
+        // files and the registry by hand: the real config loads, and we are on one of the desktops
+        Config.Load();
+        _ = new Config().OnlyCurrentDesktop;
+        var (desktops, current) = Desktop.ReadDesktops();
+        Check(desktops.Contains(current));
+        Check(Native.CurrentUserSid().StartsWith("S-1-"));
+        Check(Native.Run("cmd /c exit 7", wait: true) == 7);
+
         // COM by hand: some window has to be on a virtual desktop, and reading the app id of
         // every window must not crash
         Check(all.Exists(hwnd => Desktop.DesktopOf(hwnd) != null));

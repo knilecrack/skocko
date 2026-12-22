@@ -64,6 +64,28 @@ struct PROPERTYKEY
     public uint Pid;
 }
 
+struct STARTUPINFOW
+{
+    public uint Size;
+    public nint Reserved, Desktop, Title;
+    public uint X, Y, XSize, YSize, XCountChars, YCountChars, FillAttribute, Flags;
+    public ushort ShowWindow, Reserved2Size;
+    public nint Reserved2, StdInput, StdOutput, StdError;
+}
+
+struct PROCESS_INFORMATION
+{
+    public nint Process, Thread;
+    public uint ProcessId, ThreadId;
+}
+
+struct WIN32_FILE_ATTRIBUTE_DATA
+{
+    public uint Attributes;
+    public long CreationTime, LastAccessTime, LastWriteTime; // FILETIMEs
+    public uint FileSizeHigh, FileSizeLow;
+}
+
 struct PROPVARIANT
 {
     public ushort Vt, Reserved1, Reserved2, Reserved3;
@@ -109,6 +131,97 @@ static unsafe partial class Native
         fixed (PROPERTYKEY* k = &key)
         fixed (PROPVARIANT* v = &value)
             return ((delegate* unmanaged[Stdcall]<nint, PROPERTYKEY*, PROPVARIANT*, int>)VTable(store)[5])(store, k, v);
+    }
+
+    // Files, the registry and processes straight from Win32: the .NET classes for them (File,
+    // Registry, Process, WaitHandle) would each add tens of KB to the exe.
+
+    const uint InvalidAttributes = 0xffffffff, Directory = 0x10;
+    public static readonly nint HKCU = unchecked((nint)0x80000001);
+
+    public static bool FileExists(string path) =>
+        GetFileAttributesW(path) is var a && a != InvalidAttributes && (a & Directory) == 0;
+
+    public static bool DirectoryExists(string path) =>
+        GetFileAttributesW(path) is var a && a != InvalidAttributes && (a & Directory) != 0;
+
+    /// When a file was last written, as a FILETIME. 0 if there is no such file.
+    public static long LastWriteTime(string path) =>
+        GetFileAttributesExW(path, 0, out WIN32_FILE_ATTRIBUTE_DATA data) != 0 ? data.LastWriteTime : 0;
+
+    /// The contents of a file, null if it can't be read.
+    public static byte[]? ReadFile(string path)
+    {
+        nint file = CreateFileW(path, 0x80000000 /* GENERIC_READ */, 7 /* share all */, 0, 3 /* OPEN_EXISTING */, 0, 0);
+        if (file == -1) return null;
+        byte[]? bytes = null;
+        if (GetFileSizeEx(file, out long size) != 0 && size <= int.MaxValue)
+        {
+            bytes = new byte[size];
+            fixed (byte* p = bytes)
+                if (size > 0 && (ReadFile(file, p, (uint)size, out uint read, 0) == 0 || read != size)) bytes = null;
+        }
+        CloseHandle(file);
+        return bytes;
+    }
+
+    /// Creates or replaces a file.
+    public static bool WriteFile(string path, ReadOnlySpan<byte> bytes)
+    {
+        nint file = CreateFileW(path, 0x40000000 /* GENERIC_WRITE */, 0, 0, 2 /* CREATE_ALWAYS */, 0, 0);
+        if (file == -1) return false;
+        bool ok;
+        fixed (byte* p = bytes)
+            ok = WriteFile(file, p, (uint)bytes.Length, out uint written, 0) != 0 && written == bytes.Length;
+        CloseHandle(file);
+        return ok;
+    }
+
+    /// Reads a value under HKEY_CURRENT_USER into `data`. Returns its size in bytes, -1 if it
+    /// doesn't exist or doesn't fit.
+    public static int RegRead(string subKey, string name, Span<byte> data)
+    {
+        uint size = (uint)data.Length;
+        fixed (byte* p = data)
+            return RegGetValueW(HKCU, subKey, name, 0xffff /* RRF_RT_ANY */, 0, p, ref size) == 0 ? (int)size : -1;
+    }
+
+    /// Starts a program. With `wait`, it gets no console window and its exit code is returned.
+    /// Returns -1 if it can't be started.
+    public static int Run(string commandLine, bool wait)
+    {
+        char* command = stackalloc char[commandLine.Length + 1]; // CreateProcessW may write to it
+        commandLine.CopyTo(new Span<char>(command, commandLine.Length));
+        command[commandLine.Length] = '\0';
+        var startup = new STARTUPINFOW { Size = (uint)sizeof(STARTUPINFOW) };
+        if (CreateProcessW(0, command, 0, 0, 0, wait ? 0x08000000u /* CREATE_NO_WINDOW */ : 0, 0, 0,
+                &startup, out PROCESS_INFORMATION process) == 0)
+            return -1;
+        uint exitCode = 0;
+        if (wait)
+        {
+            WaitForSingleObject(process.Process, 0xffffffff);
+            GetExitCodeProcess(process.Process, out exitCode);
+        }
+        CloseHandle(process.Thread);
+        CloseHandle(process.Process);
+        return (int)exitCode;
+    }
+
+    /// The SID of the user we run as, e.g. "S-1-5-21-...".
+    public static string CurrentUserSid()
+    {
+        byte* user = stackalloc byte[256]; // TOKEN_USER, starts with a pointer to a SID
+        string sid = "";
+        if (OpenProcessToken(GetCurrentProcess(), 8 /* TOKEN_QUERY */, out nint token) == 0) return sid;
+        if (GetTokenInformation(token, 1 /* TokenUser */, user, 256, out _) != 0
+            && ConvertSidToStringSidW(*(nint*)user, out nint text) != 0)
+        {
+            sid = Marshal.PtrToStringUni(text) ?? "";
+            LocalFree(text);
+        }
+        CloseHandle(token);
+        return sid;
     }
 
     public static void Alert(string text) => MessageBoxW(0, text, "Skok Error", 0x10);
@@ -184,6 +297,53 @@ static unsafe partial class Native
     [LibraryImport("kernel32")]
     public static partial int QueryFullProcessImageNameW(nint process, uint flags, char* exeName, ref uint size);
 
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial uint GetFileAttributesW(string path);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int GetFileAttributesExW(string path, int level, out WIN32_FILE_ATTRIBUTE_DATA data);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial nint CreateFileW(string path, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+    [LibraryImport("kernel32")]
+    public static partial int GetFileSizeEx(nint file, out long size);
+    [LibraryImport("kernel32")]
+    public static partial int ReadFile(nint file, byte* buffer, uint count, out uint read, nint overlapped);
+    [LibraryImport("kernel32")]
+    public static partial int WriteFile(nint file, byte* buffer, uint count, out uint written, nint overlapped);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int CopyFileW(string from, string to, int failIfExists);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int DeleteFileW(string path);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int CreateDirectoryW(string path, nint security);
+    [LibraryImport("kernel32")]
+    public static partial int CreateProcessW(nint application, char* commandLine, nint processSecurity, nint threadSecurity, int inheritHandles, uint flags, nint environment, nint directory, STARTUPINFOW* startup, out PROCESS_INFORMATION process);
+    [LibraryImport("kernel32")]
+    public static partial int GetExitCodeProcess(nint process, out uint exitCode);
+    [LibraryImport("kernel32")]
+    public static partial nint LocalFree(nint memory);
+
+    // kernel32: named objects shared between instances
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    public static partial nint CreateMutexW(nint security, int initialOwner, string name);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial nint CreateEventW(nint security, int manualReset, int initialState, string name);
+    [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial nint OpenEventW(uint access, int inheritHandle, string name);
+    [LibraryImport("kernel32")]
+    public static partial int SetEvent(nint handle);
+    [LibraryImport("kernel32")]
+    public static partial uint WaitForSingleObject(nint handle, uint milliseconds);
+    [LibraryImport("kernel32")]
+    public static partial uint WaitForMultipleObjects(uint count, nint* handles, int waitAll, uint milliseconds);
+
+    [LibraryImport("advapi32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int RegGetValueW(nint key, string subKey, string name, uint flags, nint type, void* data, ref uint size);
+    [LibraryImport("advapi32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int RegSetKeyValueW(nint key, string subKey, string name, uint type, void* data, uint size);
+    [LibraryImport("advapi32", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int RegDeleteKeyValueW(nint key, string subKey, string name);
+    [LibraryImport("advapi32")]
+    public static partial int ConvertSidToStringSidW(nint sid, out nint text);
     [LibraryImport("advapi32")]
     public static partial int OpenProcessToken(nint process, uint access, out nint token);
     [LibraryImport("advapi32")]

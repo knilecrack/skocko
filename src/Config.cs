@@ -1,5 +1,5 @@
-using System.Diagnostics;
-using Microsoft.Win32;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Skok;
 
@@ -74,15 +74,27 @@ sealed class Config
     public uint DesktopModifiers => DesktopsEnable ? DesktopsModifiers : 0;
 
     /// "auto" follows Settings > System > Multitasking > Virtual Desktops.
-    public bool OnlyCurrentDesktop => _onlyCurrentDesktop ?? (Registry.GetValue(
-        @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-        "VirtualDesktopAltTabFilter", 1) is not 0);
+    public bool OnlyCurrentDesktop
+    {
+        get
+        {
+            if (_onlyCurrentDesktop is bool only) return only;
+            uint filter = 1; // stays 1 if the value isn't there
+            Native.RegRead(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+                "VirtualDesktopAltTabFilter", MemoryMarshal.AsBytes(new Span<uint>(ref filter)));
+            return filter != 0;
+        }
+    }
 
     /// Reads the config file. A missing file gives the defaults, an invalid value throws.
     public static Config Load()
     {
         string path = FilePath();
-        return File.Exists(path) ? Parse(File.ReadAllText(path)) : new Config();
+        if (!Native.FileExists(path)) return new Config();
+        ReadOnlySpan<byte> bytes = Native.ReadFile(path)
+            ?? throw new InvalidOperationException("Failed to read the config file");
+        if (bytes.StartsWith("\uFEFF"u8)) bytes = bytes[3..]; // byte order mark
+        return Parse(Encoding.UTF8.GetString(bytes));
     }
 
     public static Config Parse(string text)
@@ -162,28 +174,24 @@ sealed class Config
         string userDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowSwitcher");
         string exeFile = Path.Combine(AppContext.BaseDirectory, name);
-        if (!Directory.Exists(userDir) && File.Exists(exeFile)) return exeFile;
+        if (!Native.DirectoryExists(userDir) && Native.FileExists(exeFile)) return exeFile;
         return Path.Combine(userDir, name);
     }
 
-    /// Last modification time of the config file, null if it doesn't exist.
-    public static DateTime? ModifiedTime()
-    {
-        string path = FilePath();
-        return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
-    }
+    /// Last modification time of the config file, 0 if it doesn't exist.
+    public static long ModifiedTime() => Native.LastWriteTime(FilePath());
 
     /// Opens the config file in Notepad, creating it from the default one if needed.
     public static void Edit()
     {
         string path = FilePath();
-        if (!File.Exists(path))
+        if (!Native.FileExists(path))
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            Native.CreateDirectoryW(Path.GetDirectoryName(path)!, 0);
             string defaults = Path.Combine(AppContext.BaseDirectory, "window-switcher.ini");
-            if (File.Exists(defaults)) File.Copy(defaults, path);
-            else File.WriteAllText(path, "");
+            if (Native.CopyFileW(defaults, path, 1) == 0) Native.WriteFile(path, []);
         }
-        Process.StartAndForget("notepad.exe", [path]);
+        if (Native.Run($"notepad.exe \"{path}\"", wait: false) < 0)
+            throw new InvalidOperationException("Failed to start Notepad");
     }
 }

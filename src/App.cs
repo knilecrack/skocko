@@ -149,23 +149,21 @@ static class App
 
     /// Reloads the config when another instance asks for it or when the file changes,
     /// and quits when `skok --exit` asks for it.
-    static void WatchConfig()
+    static unsafe void WatchConfig()
     {
-        using var reload = new EventWaitHandle(false, EventResetMode.AutoReset, ReloadEventName);
-        using var exit = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEventName);
-        WaitHandle[] events = [reload, exit];
-        DateTime? modified = Config.ModifiedTime();
+        nint* events = stackalloc nint[] { CreateEventW(0, 0, 0, ReloadEventName), CreateEventW(0, 0, 0, ExitEventName) };
+        long modified = Config.ModifiedTime();
         while (true)
         {
-            // ponytail: checks the file every 2s, use FileSystemWatcher if the wakeups ever matter
-            int signaled = WaitHandle.WaitAny(events, 2000);
+            // ponytail: checks the file every 2s, use FindFirstChangeNotification if the wakeups ever matter
+            uint signaled = WaitForMultipleObjects(2, events, 0, 2000);
             if (signaled == 1)
             {
                 Post(WM_QUIT, 0);
                 return;
             }
-            DateTime? now = Config.ModifiedTime();
-            bool changed = now != null && now != modified;
+            long now = Config.ModifiedTime();
+            bool changed = now != 0 && now != modified;
             modified = now;
             if (signaled == 0 || changed) Post(WM_RELOAD_CONFIG, 0);
         }

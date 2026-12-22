@@ -89,9 +89,11 @@ keeps the previous config. Logging exists only in Debug builds (`[Conditional("D
 
 - **Priorities are speed and low memory, not UI.** No WinForms/WPF (neither works with Native AOT) and no
   NuGet packages. The goal is to match the original Rust exe (0.64 MB, 1.8 MB private memory, 3 threads idle); an empty
-  Native AOT program is 0.72 MB. Now: 1.5 MB exe, about 4 MB private memory, 3 threads idle. Check the
+  Native AOT program is 0.72 MB. Now: 1.0 MB exe, about 3.5 MB private memory, 3 threads idle. Check the
   published exe size after adding any BCL type: reflection (`Enum.Parse`, `typeof` tricks), `Process`,
-  `Registry`, `DateTime.Now` and new generic collection types each cost tens to hundreds of KB.
+  `Registry`, `File`, `WaitHandle`, `DateTime.Now` and new generic collection types each cost tens to
+  hundreds of KB. Use the Win32 helpers in `Native.cs` instead (`ReadFile`, `WriteFile`, `RegRead`, `Run`,
+  `CreateEventW`, ...). `DateTime.Now` is fine in `Log`, which is Debug only.
   `ConcurrentGarbageCollection` is off in the csproj for that reason.
 - Target is .NET 11, `win-x64` only (`GetWindowLongPtrW` and the struct layouts assume 64-bit).
 - **Native AOT**: no reflection-based interop. P/Invokes are `[LibraryImport]` on the partial class `Native`,

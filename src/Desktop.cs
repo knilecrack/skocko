@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using static Skok.Native;
 
 namespace Skok;
@@ -115,16 +114,16 @@ static unsafe class Desktop
     static void DestroyOnTimer(nint hwnd, uint msg, nuint id, uint time) => DestroyWindow(hwnd);
 
     /// The virtual desktops in order, and the current one.
-    static (Guid[] Desktops, Guid Current) ReadDesktops()
+    public static (Guid[] Desktops, Guid Current) ReadDesktops()
     {
-        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(
-            @"Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops");
-        if (key?.GetValue("VirtualDesktopIDs") is not byte[] ids
-            || key.GetValue("CurrentVirtualDesktop") is not byte[] { Length: 16 } current)
+        const string key = @"Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops";
+        Span<byte> ids = stackalloc byte[16 * 128], current = stackalloc byte[16];
+        int length = RegRead(key, "VirtualDesktopIDs", ids);
+        if (length < 0 || RegRead(key, "CurrentVirtualDesktop", current) != 16)
             throw new InvalidOperationException("Failed to find the current virtual desktop");
 
-        var desktops = new Guid[ids.Length / 16];
-        for (int i = 0; i < desktops.Length; i++) desktops[i] = new Guid(ids.AsSpan(i * 16, 16));
+        var desktops = new Guid[length / 16];
+        for (int i = 0; i < desktops.Length; i++) desktops[i] = new Guid(ids.Slice(i * 16, 16));
         return (desktops, new Guid(current));
     }
 

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Skok;
 
 // skok                    run in the background (a second launch reloads the config)
@@ -31,7 +32,7 @@ static class Program
             case null:
                 break;
             case "--exit":
-                if (EventWaitHandle.TryOpenExisting(App.ExitEventName, out EventWaitHandle? exit)) exit.Set();
+                Signal(Native.OpenEventW(2 /* EVENT_MODIFY_STATE */, 0, App.ExitEventName));
                 return 0;
             case "--config":
                 Config.Edit();
@@ -48,16 +49,23 @@ static class Program
         Config config = Config.Load();
         Log.Init(config);
 
-        using var mutex = new Mutex(true, "SkokMutex", out bool isFirstInstance);
-        if (!isFirstInstance)
+        // Held until the process ends
+        Native.CreateMutexW(0, 1, "SkokMutex");
+        if (Marshal.GetLastPInvokeError() == 183 /* ERROR_ALREADY_EXISTS */)
         {
             // Another instance is running, signal it to reload config
-            using var reload = new EventWaitHandle(false, EventResetMode.AutoReset, App.ReloadEventName);
-            reload.Set();
+            Signal(Native.CreateEventW(0, 0, 0, App.ReloadEventName));
             return 0;
         }
 
         App.Run(config);
         return 0;
+    }
+
+    static void Signal(nint handle)
+    {
+        if (handle == 0) return;
+        Native.SetEvent(handle);
+        Native.CloseHandle(handle);
     }
 }
