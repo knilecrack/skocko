@@ -67,8 +67,14 @@ static class SelfTest
         Check(WindowList.BrowserKey(edge, "Some.Package_8wekyb!App", true) == edge + "::appx::Some.Package_8wekyb");
 
         // the real window list: must not crash, and this very session has at least one window
-        Check(WindowList.All().Count > 0);
+        List<nint> all = WindowList.All();
+        Check(all.Count > 0);
         WindowList.List(false, false, false, false);
+
+        // COM by hand: some window has to be on a virtual desktop, and reading the app id of
+        // every window must not crash
+        Check(all.Exists(hwnd => Desktop.DesktopOf(hwnd) != null));
+        foreach (nint hwnd in all) WindowList.AppUserModelId(hwnd);
 
         return s_failedLine;
     }

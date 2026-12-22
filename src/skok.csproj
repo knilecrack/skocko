@@ -12,6 +12,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Small exe: no stack traces in exceptions, and framework exception messages are short keys -->
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
     <!-- No background GC thread: the heap is tiny, a blocking GC takes well under a millisecond -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <!-- CS0649: the structs in Native.cs are filled in by Windows, not by us -->

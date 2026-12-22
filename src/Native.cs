@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.Marshalling;
 
 namespace Skok;
 
@@ -71,22 +70,6 @@ struct PROPVARIANT
     public nint Value, Value2;
 }
 
-[GeneratedComInterface, Guid("a5cd92ff-29be-454c-8d04-d82879fb3f1b")]
-partial interface IVirtualDesktopManager
-{
-    [PreserveSig] int IsWindowOnCurrentVirtualDesktop(nint hwnd, out int onCurrentDesktop);
-    [PreserveSig] int GetWindowDesktopId(nint hwnd, out Guid desktopId);
-    void MoveWindowToDesktop(nint hwnd, in Guid desktopId);
-}
-
-[GeneratedComInterface, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99")]
-partial interface IPropertyStore
-{
-    [PreserveSig] int GetCount(out uint count);
-    [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
-    [PreserveSig] int GetValue(in PROPERTYKEY key, out PROPVARIANT value);
-}
-
 static unsafe partial class Native
 {
     public const uint WM_QUIT = 0x0012, WM_APP = 0x8000;
@@ -96,6 +79,37 @@ static unsafe partial class Native
     public static readonly Guid IID_IPropertyStore = new("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99");
     public static readonly PROPERTYKEY PKEY_AppUserModel_ID =
         new() { FmtId = new("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3"), Pid = 5 };
+
+    // COM without the runtime's interop layer, which costs a few hundred KB. A COM object is a
+    // pointer to a pointer to a table of functions, the first three being IUnknown's. These call
+    // the few we need by their position in that table.
+    static void** VTable(nint obj) => *(void***)obj;
+
+    public static void Release(nint obj) => ((delegate* unmanaged[Stdcall]<nint, uint>)VTable(obj)[2])(obj);
+
+    /// IVirtualDesktopManager::GetWindowDesktopId
+    public static int GetWindowDesktopId(nint manager, nint hwnd, out Guid desktop)
+    {
+        desktop = default;
+        fixed (Guid* p = &desktop)
+            return ((delegate* unmanaged[Stdcall]<nint, nint, Guid*, int>)VTable(manager)[4])(manager, hwnd, p);
+    }
+
+    /// IVirtualDesktopManager::MoveWindowToDesktop
+    public static int MoveWindowToDesktop(nint manager, nint hwnd, in Guid desktop)
+    {
+        fixed (Guid* p = &desktop)
+            return ((delegate* unmanaged[Stdcall]<nint, nint, Guid*, int>)VTable(manager)[5])(manager, hwnd, p);
+    }
+
+    /// IPropertyStore::GetValue
+    public static int GetPropertyValue(nint store, in PROPERTYKEY key, out PROPVARIANT value)
+    {
+        value = default;
+        fixed (PROPERTYKEY* k = &key)
+        fixed (PROPVARIANT* v = &value)
+            return ((delegate* unmanaged[Stdcall]<nint, PROPERTYKEY*, PROPVARIANT*, int>)VTable(store)[5])(store, k, v);
+    }
 
     public static void Alert(string text) => MessageBoxW(0, text, "Skok Error", 0x10);
 
@@ -183,10 +197,10 @@ static unsafe partial class Native
     public static partial int DwmGetWindowAttribute(nint hwnd, uint attribute, out uint value, uint size);
 
     [LibraryImport("shell32")]
-    public static partial int SHGetPropertyStoreForWindow(nint hwnd, in Guid iid, out IPropertyStore? store);
+    public static partial int SHGetPropertyStoreForWindow(nint hwnd, in Guid iid, out nint store);
 
     [LibraryImport("ole32")]
-    public static partial int CoCreateInstance(in Guid clsid, nint outer, uint context, in Guid iid, out IVirtualDesktopManager? instance);
+    public static partial int CoCreateInstance(in Guid clsid, nint outer, uint context, in Guid iid, out nint instance);
     [LibraryImport("ole32")]
     public static partial int PropVariantClear(ref PROPVARIANT value);
 }

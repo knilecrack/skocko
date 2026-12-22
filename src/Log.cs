@@ -2,6 +2,8 @@ namespace Skok;
 
 enum LogLevel { Off, Error, Warn, Info, Debug, Trace }
 
+/// Only in Debug builds: in Release every call to these, and the building of its message,
+/// is left out by the compiler.
 static class Log
 {
     static StreamWriter? s_file;
@@ -9,6 +11,7 @@ static class Log
 
     /// Applies the log settings. Can be called again after the config is reloaded.
     /// Without a log path nothing is logged.
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void Init(Config config)
     {
         s_file?.Dispose();
@@ -18,8 +21,11 @@ static class Log
             s_file = new StreamWriter(config.LogFile, append: true) { AutoFlush = true };
     }
 
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void Error(string message) => Write(LogLevel.Error, message);
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void Info(string message) => Write(LogLevel.Info, message);
+    [System.Diagnostics.Conditional("DEBUG")]
     public static void Debug(string message) => Write(LogLevel.Debug, message);
 
     static void Write(LogLevel level, string message)

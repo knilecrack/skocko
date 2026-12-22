@@ -90,8 +90,19 @@ sealed class Config
         var ini = ParseIni(text);
         var config = new Config();
 
-        if (ini.TryGetValue("log.level", out string? v) && Enum.TryParse(v, true, out LogLevel level))
-            config.LogLevel = level;
+        if (ini.TryGetValue("log.level", out string? v))
+        {
+            config.LogLevel = v.ToLowerInvariant() switch
+            {
+                "off" => LogLevel.Off,
+                "error" => LogLevel.Error,
+                "warn" => LogLevel.Warn,
+                "info" => LogLevel.Info,
+                "debug" => LogLevel.Debug,
+                "trace" => LogLevel.Trace,
+                _ => config.LogLevel,
+            };
+        }
         if (ini.TryGetValue("log.path", out v) && v != "")
             config.LogFile = Path.Combine(AppContext.BaseDirectory, v.Replace(@"\\", @"\"));
 

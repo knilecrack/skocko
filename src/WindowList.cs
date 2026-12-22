@@ -143,13 +143,16 @@ static unsafe class WindowList
     }
 
     /// The id the taskbar groups a window by. Browsers put the profile and PWA app in it.
-    static string AppUserModelId(nint hwnd)
+    public static string AppUserModelId(nint hwnd)
     {
-        if (SHGetPropertyStoreForWindow(hwnd, IID_IPropertyStore, out IPropertyStore? store) < 0 || store == null)
-            return "";
-        if (store.GetValue(PKEY_AppUserModel_ID, out PROPVARIANT value) < 0) return "";
-        string id = value.Vt == 31 /* VT_LPWSTR */ ? Marshal.PtrToStringUni(value.Value) ?? "" : "";
-        PropVariantClear(ref value);
+        if (SHGetPropertyStoreForWindow(hwnd, IID_IPropertyStore, out nint store) < 0 || store == 0) return "";
+        string id = "";
+        if (GetPropertyValue(store, PKEY_AppUserModel_ID, out PROPVARIANT value) >= 0)
+        {
+            if (value.Vt == 31 /* VT_LPWSTR */) id = Marshal.PtrToStringUni(value.Value) ?? "";
+            PropVariantClear(ref value);
+        }
+        Release(store);
         return id;
     }
 
