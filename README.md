@@ -16,7 +16,7 @@ Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overla
 Needs the .NET 11 SDK and the Visual Studio C++ build tools (for the Native AOT linker). Windows x64 only.
 
 ```
-dotnet publish -c Release -o publish
+dotnet publish src -c Release -o publish
 ```
 
 ## Use
@@ -39,7 +39,7 @@ it elevated at logon.
 
 The config file is `%LOCALAPPDATA%\WindowSwitcher\window-switcher.ini`, the same file and format the
 original uses, so the two can share it. If that folder doesn't exist, a `window-switcher.ini` next
-to the exe is used. See [window-switcher.ini](window-switcher.ini) for all options.
+to the exe is used. See [window-switcher.ini](src/window-switcher.ini) for all options.
 
 Changes are picked up automatically within a couple of seconds. An invalid value shows an error
 box, and the previous settings stay in effect.
@@ -48,6 +48,8 @@ There is no console, so errors are shown in a message box. Set `path` in the `[l
 write a log file.
 
 ## Code
+
+Everything is in `src/`, except the checks in `test/`.
 
 | File | What it does |
 |---|---|
@@ -60,7 +62,7 @@ write a log file.
 | `Config.cs` | Ini file and hotkey parsing |
 | `Startup.cs` | Start at logon |
 | `Native.cs` | Win32 declarations |
-| `SelfTest.cs` | Checks behind `--selftest` |
+| `test/SelfTest.cs` | Checks behind `--selftest` |
 
 ## License
 

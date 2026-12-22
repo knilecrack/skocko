@@ -12,11 +12,11 @@ A UI-less C# port of [sigoden/window-switcher](https://github.com/sigoden/window
 ## Commands
 
 ```
-dotnet run -- --selftest             # the only tests; exit code 0 = pass, else line number in SelfTest.cs of the first failed check
-dotnet publish -c Release -o publish # Native AOT build; needs .NET 11 SDK + Visual Studio C++ build tools
+dotnet run --project src -- --selftest # the only tests; exit code 0 = pass, else line number in test/SelfTest.cs of the first failed check
+dotnet publish src -c Release -o publish # Native AOT build; needs .NET 11 SDK + Visual Studio C++ build tools
 ```
 
-- There is no test project and no linter. Tests are `Check(...)` lines in `SelfTest.cs`; add new ones there.
+- There is no test project and no linter. Tests are `Check(...)` lines in `test/SelfTest.cs`, compiled into the exe; add new ones there.
   There is no way to run a single check — the exit code names the first failing line.
 - The exe is `WinExe` (no console): nothing is printed, and a shell does not wait for it. To get the exit code
   of the published exe use `(Start-Process publish\window-switcher.exe --selftest -Wait -PassThru).ExitCode`.
@@ -47,7 +47,7 @@ dotnet publish -c Release -o publish # Native AOT build; needs .NET 11 SDK + Vis
 
 ## Architecture
 
-Flat layout, one static class per file in namespace `WindowSwitcher`, no dependencies beyond the BCL.
+Flat layout in `src/`, one static class per file in namespace `WindowSwitcher`, no dependencies beyond the BCL.
 The README has a file-by-file table; what follows is how they fit together.
 
 **Single-threaded message loop.** `App.Run` runs a `GetMessageW` loop on the main thread. Everything else
@@ -99,5 +99,5 @@ keeps the previous config. Logging is a no-op unless `[log] path` is set in the 
 - Logic that needs no real windows is kept in pure, public static functions (`Hotkey.Parse`, `Config.Parse`,
   `Desktop.Pick`, `WindowList.BrowserKey`, `Foreground.SortByCreation`) so `SelfTest` can cover it.
 - `// ponytail:` comments mark deliberate shortcuts with their known ceiling and upgrade path.
-- New ini options should be added to the commented default `window-switcher.ini` in the repo root, which is
+- New ini options should be added to the commented default `src/window-switcher.ini`, which is
   copied next to the exe and used as the template by `--config`.

@@ -19,6 +19,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The self test checks are compiled into the exe -->
+    <Compile Include="..\test\**\*.cs" />
     <None Update="window-switcher.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
