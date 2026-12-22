@@ -4,12 +4,28 @@ A C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switche
 It runs in the background with no window and no tray icon, and is compiled with Native AOT into a
 single 0.8 MB exe that needs no .NET runtime installed.
 
-- **Switch between windows of the same app** with <kbd>Alt</kbd>+<kbd>`</kbd>, like macOS.
-  Hold <kbd>Shift</kbd> to go backwards.
-- **Jump straight to a virtual desktop** with modifiers + a number key (off by default).
-  Pressing the number of the current desktop goes back to the previous one.
-- **Take the active window to the next or previous virtual desktop** with modifiers + the left or
-  right arrow key (off by default, needs Windows 11 24H2 or later).
+## What it does
+
+### Switch between windows of the same app
+
+<kbd>Alt</kbd>+<kbd>`</kbd>, like macOS. Keep <kbd>Alt</kbd> held and tap <kbd>`</kbd> to go through all of them.
+Hold <kbd>Shift</kbd> to go backwards.
+
+![Alt+backtick cycling through three windows of the same app](docs/gifs/windows.gif)
+
+### Jump straight to a virtual desktop
+
+Modifiers + a number key. Pressing the number of the current desktop goes back to the previous one.
+Off by default, see [Turn on the desktop hotkeys](#turn-on-the-desktop-hotkeys).
+
+![Jumping from desktop 1 to 3 and back with a number key](docs/gifs/desktops.gif)
+
+### Take the active window with you
+
+Modifiers + the left or right arrow key move the active window to the previous or next virtual desktop,
+and go there with it. Off by default, needs Windows 11 24H2 or later.
+
+![Carrying a window to the next virtual desktop](docs/gifs/move-window.gif)
 
 Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overlay) and the tray icon.
 
@@ -79,6 +95,22 @@ box, and the previous settings stay in effect.
 There is no console, so errors are shown in a message box. Release builds write no log; in a
 Debug build, set `path` in the `[log]` section to write a log file.
 
+### Turn on the desktop hotkeys
+
+Run `skocko --config`, or open `%LOCALAPPDATA%\Skocko\skocko.ini`, and set these under `[switch-desktops]`:
+
+```ini
+[switch-desktops]
+enable = yes
+modifiers = win+ctrl+shift
+move_window_modifiers = win+ctrl+shift
+```
+
+| Keys | Action |
+|---|---|
+| <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> to <kbd>9</kbd> | Go to that desktop, or back if already there |
+| <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> / <kbd>→</kbd> | Take the active window to the previous / next desktop |
+
 ## Code
 
 Everything is in `src/`, except the checks in `test/`.
@@ -99,3 +131,4 @@ Everything is in `src/`, except the checks in `test/`.
 ## License
 
 MIT, like the original. See [LICENSE](LICENSE).
+
