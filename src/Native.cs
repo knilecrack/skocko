@@ -172,9 +172,10 @@ static unsafe partial class Native
         }
     }
 
-    /// IVirtualDesktopManagerInternal::SwitchDesktop
-    public static int SwitchDesktop(nint shell, nint desktop) =>
-        ((delegate* unmanaged[Stdcall]<nint, nint, int>)VTable(shell)[9])(shell, desktop);
+    /// IVirtualDesktopManagerInternal::SwitchDesktop, or with `withWindow`
+    /// ::SwitchDesktopAndMoveForegroundView, which takes the active window along
+    public static int SwitchDesktop(nint shell, nint desktop, bool withWindow) =>
+        ((delegate* unmanaged[Stdcall]<nint, nint, int>)VTable(shell)[withWindow ? 10 : 9])(shell, desktop);
 
     /// IVirtualDesktop::GetId
     public static int GetDesktopId(nint desktop, out Guid id)

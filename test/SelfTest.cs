@@ -34,6 +34,9 @@ static class SelfTest
         Check(Config.Parse("").Hotkeys.Count == 1);
         Check(Config.Parse("[switch-windows]\nblacklist =").Blacklist.Length == 0);
         Check(new Config().DesktopModifiers == 0);
+        Check(new Config().MoveModifiers == 0);
+        Check(Config.Parse("[switch-desktops]\nmove_window_modifiers = win+ctrl+shift").MoveModifiers == 7);
+        Check(Throws(() => Config.Parse("[switch-desktops]\nmove_window_modifiers = win+left")));
         Check(Config.Parse("[switch-desktops]\nenable = yes").DesktopModifiers == 7);
         Check(Throws(() => Config.Parse("[switch-desktops]\nmodifiers = win+foo")));
         Check(Throws(() => Config.Parse("[switch-windows]\nhotkey = shift+a")));

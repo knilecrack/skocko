@@ -85,6 +85,10 @@ the desktop GUID list from the registry and then tries two ways, in this order:
    follows the focus. For an empty desktop, create a short-lived invisible window, move it there and
    activate it.
 
+`Desktop.MoveWindow` (modifiers + left/right arrow) takes the active window to the neighbouring desktop
+with the same shell interface (`SwitchDesktopAndMoveForegroundView`). It has no fallback: the documented
+`MoveWindowToDesktop` only moves windows of the calling process.
+
 The dummy key tap keeps a lone Win/Alt release from opening the start menu or a menu bar.
 
 **Elevation**: windows of elevated processes can't be activated from a non-elevated process, so they are

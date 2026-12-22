@@ -16,6 +16,11 @@ static unsafe class Keyboard
     /// Modifiers that go to a virtual desktop together with a number key, 0 if disabled.
     /// </summary>
     static uint s_desktopModifiers;
+
+    /// <summary>
+    /// Modifiers that move the active window to the next desktop together with an arrow key, 0 if disabled.
+    /// </summary>
+    static uint s_moveModifiers;
     /// <summary>
     /// Number key that last switched the desktop and is still held, so that key repeat is ignored.
     /// </summary>
@@ -45,6 +50,7 @@ static unsafe class Keyboard
     {
         s_hotkeys = config.Hotkeys.ToArray();
         s_desktopModifiers = config.DesktopModifiers;
+        s_moveModifiers = config.MoveModifiers;
     }
 
     /// <summary>
@@ -87,6 +93,13 @@ static unsafe class Keyboard
                 }
                 return 1;
             }
+        }
+
+        // left and right arrow
+        if (pressed && key->VkCode is 0x25 or 0x27 && s_moveModifiers != 0 && Desktop.PressedModifiers() == s_moveModifiers)
+        {
+            App.Post(App.WM_MOVE_WINDOW, key->VkCode == 0x27 ? 1u : 0u);
+            return 1;
         }
 
         bool isModifier = false, done = false;

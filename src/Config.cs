@@ -138,12 +138,17 @@ sealed class Config
     public bool IgnoreMinimal, MergeBrowserProfiles, CreationOrder;
     public bool DesktopsEnable;
     public uint DesktopsModifiers = Desktop.ModWin | Desktop.ModCtrl | Desktop.ModShift;
-    bool? _onlyCurrentDesktop;
+    private bool? _onlyCurrentDesktop;
 
     /// <summary>
     /// Modifiers that go to a desktop together with a number key, 0 if disabled.
     /// </summary>
     public uint DesktopModifiers => DesktopsEnable ? DesktopsModifiers : 0;
+
+    /// <summary>
+    /// Modifiers that move the active window to the next desktop together with an arrow key, 0 if disabled.
+    /// </summary>
+    public uint MoveModifiers;
 
     /// <summary>
     /// "auto" follows Settings > System > Multitasking > Virtual Desktops.
@@ -162,6 +167,7 @@ sealed class Config
                 "VirtualDesktopAltTabFilter", MemoryMarshal.AsBytes(new Span<uint>(ref filter)));
             return filter != 0;
         }
+        set => _onlyCurrentDesktop = value;
     }
 
     /// <summary>
@@ -241,7 +247,14 @@ sealed class Config
         config.IgnoreMinimal = Bool(ini, "switch-windows.ignore_minimal") ?? false;
         config.MergeBrowserProfiles = Bool(ini, "switch-windows.merge_browser_profiles") ?? false;
         config.CreationOrder = Bool(ini, "switch-windows.creation_order") ?? false;
-        config._onlyCurrentDesktop = Bool(ini, "switch-windows.only_current_desktop");
+        config.OnlyCurrentDesktop = Bool(ini, "switch-windows.only_current_desktop") ?? false;
+
+        v = Get(ini, "switch-desktops.move_window_modifiers");
+        if (v is not (null or ""))
+        {
+            config.MoveModifiers = Desktop.ParseModifiers(v)
+                ?? throw new FormatException("Invalid move window modifiers");
+        }
 
         config.DesktopsEnable = Bool(ini, "switch-desktops.enable") ?? false;
         v = Get(ini, "switch-desktops.modifiers");

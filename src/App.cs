@@ -14,6 +14,7 @@ static unsafe class App
     public const uint WM_SWITCH_WINDOWS_DONE = WM_APP + 2;
     public const uint WM_SWITCH_DESKTOP = WM_APP + 3;
     public const uint WM_RELOAD_CONFIG = WM_APP + 4;
+    public const uint WM_MOVE_WINDOW = WM_APP + 5;
 
     public const string ReloadEventName = "SkockoReloadConfigEvent";
     public const string ExitEventName = "SkockoExitEvent";
@@ -73,6 +74,9 @@ static unsafe class App
                 break;
             case WM_SWITCH_DESKTOP:
                 Desktop.Switch((int)msg.WParam, s_isAdmin);
+                break;
+            case WM_MOVE_WINDOW:
+                Desktop.MoveWindow(msg.WParam == 1 ? 1 : -1);
                 break;
             case WM_RELOAD_CONFIG:
                 ReloadConfig();

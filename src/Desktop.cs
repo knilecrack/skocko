@@ -85,7 +85,7 @@ static unsafe class Desktop
 
         nint manager = Manager();
         nint window = TopWindow(manager, desktop, isAdmin);
-        if (SwitchThroughShell(desktop, desktops.Length))
+        if (SwitchThroughShell(desktop, desktops.Length, withWindow: false))
         {
             // The shell changes the desktop but not the focus, which would stay on a window that
             // is no longer visible. Give it to the top window here, or to the desktop itself.
@@ -102,6 +102,30 @@ static unsafe class Desktop
         }
 
         s_previous = current;
+    }
+
+    /// <summary>
+    /// Moves the active window to the desktop before (-1) or after (1) the current one, and goes
+    /// there with it. Does nothing at either end of the row of desktops.
+    ///
+    /// Only the shell can move a window of another app, so unlike Switch this has no fallback:
+    /// on a Windows whose shell interface we don't know, nothing happens.
+    /// </summary>
+    public static void MoveWindow(int direction)
+    {
+        TapDummyKey();
+
+        var (desktops, current) = ReadDesktops();
+        int target = Array.IndexOf(desktops, current) + direction;
+        if (target < 0 || target >= desktops.Length)
+        {
+            return;
+        }
+
+        if (SwitchThroughShell(desktops[target], desktops.Length, withWindow: true))
+        {
+            s_previous = current;
+        }
     }
 
     /// <summary>
@@ -126,7 +150,7 @@ static unsafe class Desktop
     /// The interface is not documented, so its answers are checked against what we know before
     /// the switch: the number of desktops, and the id of the desktop it found.
     /// </summary>
-    static bool SwitchThroughShell(Guid desktop, int desktopCount)
+    static bool SwitchThroughShell(Guid desktop, int desktopCount, bool withWindow)
     {
         nint shell = Shell();
         if (shell == 0)
@@ -138,7 +162,7 @@ static unsafe class Desktop
         if (GetDesktopCount(shell, out int count) >= 0 && count == desktopCount
             && FindDesktop(shell, desktop, out nint target) >= 0 && target != 0)
         {
-            switched = GetDesktopId(target, out Guid id) >= 0 && id == desktop && SwitchDesktop(shell, target) >= 0;
+            switched = GetDesktopId(target, out Guid id) >= 0 && id == desktop && SwitchDesktop(shell, target, withWindow) >= 0;
             Release(target);
         }
         if (!switched)

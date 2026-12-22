@@ -8,6 +8,8 @@ single 0.8 MB exe that needs no .NET runtime installed.
   Hold <kbd>Shift</kbd> to go backwards.
 - **Jump straight to a virtual desktop** with modifiers + a number key (off by default).
   Pressing the number of the current desktop goes back to the previous one.
+- **Take the active window to the next or previous virtual desktop** with modifiers + the left or
+  right arrow key (off by default, needs Windows 11 24H2 or later).
 
 Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overlay) and the tray icon.
 
