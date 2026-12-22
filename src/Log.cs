@@ -1,4 +1,4 @@
-namespace WindowSwitcher;
+namespace Skok;
 
 enum LogLevel { Off, Error, Warn, Info, Debug, Trace }
 

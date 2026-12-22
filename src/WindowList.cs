@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using static WindowSwitcher.Native;
+using static Skok.Native;
 
-namespace WindowSwitcher;
+namespace Skok;
 
 static unsafe class WindowList
 {

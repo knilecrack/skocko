@@ -5,8 +5,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <AssemblyName>window-switcher</AssemblyName>
-    <RootNamespace>WindowSwitcher</RootNamespace>
+    <AssemblyName>skok</AssemblyName>
+    <RootNamespace>Skok</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

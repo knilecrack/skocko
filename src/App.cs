@@ -1,6 +1,6 @@
-using static WindowSwitcher.Native;
+using static Skok.Native;
 
-namespace WindowSwitcher;
+namespace Skok;
 
 /// The running app: a message loop on the main thread. The keyboard hook and the config watcher
 /// post messages to it, so everything here runs on that one thread and needs no locks.
@@ -11,8 +11,8 @@ static class App
     public const uint WM_SWITCH_DESKTOP = WM_APP + 3;
     public const uint WM_RELOAD_CONFIG = WM_APP + 4;
 
-    public const string ReloadEventName = "WindowSwitcherReloadConfigEvent";
-    public const string ExitEventName = "WindowSwitcherExitEvent";
+    public const string ReloadEventName = "SkokReloadConfigEvent";
+    public const string ExitEventName = "SkokExitEvent";
 
     static Config s_config = new();
     static bool s_isAdmin;
@@ -148,7 +148,7 @@ static class App
     }
 
     /// Reloads the config when another instance asks for it or when the file changes,
-    /// and quits when `window-switcher --exit` asks for it.
+    /// and quits when `skok --exit` asks for it.
     static void WatchConfig()
     {
         using var reload = new EventWaitHandle(false, EventResetMode.AutoReset, ReloadEventName);

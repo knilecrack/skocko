@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
-namespace WindowSwitcher;
+namespace Skok;
 
 // Every Win32 function, struct and COM interface the app uses. Handles (HWND, HANDLE, HHOOK)
 // are plain nint, BOOL results are int (0 = false).
@@ -97,7 +97,7 @@ static unsafe partial class Native
     public static readonly PROPERTYKEY PKEY_AppUserModel_ID =
         new() { FmtId = new("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3"), Pid = 5 };
 
-    public static void Alert(string text) => MessageBoxW(0, text, "Window Switcher Error", 0x10);
+    public static void Alert(string text) => MessageBoxW(0, text, "Skok Error", 0x10);
 
     // user32: hooks and messages
     [LibraryImport("user32")]

@@ -1,13 +1,13 @@
-using WindowSwitcher;
+using Skok;
 
-// window-switcher                    run in the background (a second launch reloads the config)
-// window-switcher --exit             stop the running instance
-// window-switcher --config           open the config file in Notepad
-// window-switcher --startup on|off   start at logon
-// window-switcher --selftest         exit code 0 if the built-in checks pass
+// skok                    run in the background (a second launch reloads the config)
+// skok --exit             stop the running instance
+// skok --config           open the config file in Notepad
+// skok --startup on|off   start at logon
+// skok --selftest         exit code 0 if the built-in checks pass
 static class Program
 {
-    const string Usage = "Usage: window-switcher [--exit | --config | --startup on|off]";
+    const string Usage = "Usage: skok [--exit | --config | --startup on|off]";
 
     [STAThread]
     static int Main(string[] args)
@@ -48,7 +48,7 @@ static class Program
         Config config = Config.Load();
         Log.Init(config);
 
-        using var mutex = new Mutex(true, "WindowSwitcherMutex", out bool isFirstInstance);
+        using var mutex = new Mutex(true, "SkokMutex", out bool isFirstInstance);
         if (!isFirstInstance)
         {
             // Another instance is running, signal it to reload config

@@ -4,22 +4,22 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32;
 
-namespace WindowSwitcher;
+namespace Skok;
 
 /// Starts the app at logon: through the registry Run key normally, through a scheduled task
 /// when running as administrator (the Run key can't start an elevated app).
 static class Startup
 {
-    const string TaskName = "WindowSwitcher_StartupTask";
+    const string TaskName = "Skok_StartupTask";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string RunName = "Window Switcher";
+    const string RunName = "Skok";
 
     public static void Set(bool enable, bool isAdmin)
     {
         bool taskExists = Schtasks("/query", "/tn", TaskName).ExitCode == 0;
         if (taskExists && !isAdmin)
             throw new InvalidOperationException(
-                "Startup was enabled as administrator. Run 'window-switcher --startup off' as administrator first.");
+                "Startup was enabled as administrator. Run 'skok --startup off' as administrator first.");
 
         using RegistryKey run = Registry.CurrentUser.CreateSubKey(RunKey);
         run.DeleteValue(RunName, throwOnMissingValue: false);
@@ -84,7 +84,7 @@ static class Startup
               </Actions>
             </Task>
             """;
-        string xmlPath = Path.Combine(Path.GetTempPath(), "window-switcher-task.xml");
+        string xmlPath = Path.Combine(Path.GetTempPath(), "skok-task.xml");
         File.WriteAllText(xmlPath, xml, Encoding.Unicode);
         try
         {

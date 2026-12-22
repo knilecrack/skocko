@@ -1,9 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-using static WindowSwitcher.Native;
+using static Skok.Native;
 
-namespace WindowSwitcher;
+namespace Skok;
 
 static unsafe class Desktop
 {
