@@ -1,4 +1,4 @@
-namespace Skok;
+namespace Skocko;
 
 enum LogLevel { Off, Error, Warn, Info, Debug, Trace }
 

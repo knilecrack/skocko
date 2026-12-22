@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using static Skok.Native;
+using static Skocko.Native;
 
-namespace Skok;
+namespace Skocko;
 
 /// The low-level keyboard hook. Windows calls OnKey for every key event of the whole system,
 /// on the thread that installed the hook, and silently removes the hook if it is slow. So OnKey

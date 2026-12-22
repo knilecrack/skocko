@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using static Skok.Native;
+using static Skocko.Native;
 
-namespace Skok;
+namespace Skocko;
 
 /// Follows which window is in the foreground, to know whether the hotkey is blacklisted
 /// there and in which order windows were opened.

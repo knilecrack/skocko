@@ -4,7 +4,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## What this is
 
-Skok ("jump") is a UI-less C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher): a background process
+Skocko ("skočko", the little jumper) is a UI-less C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher): a background process
 (no window, no tray icon) that switches between windows of the same app (Alt+`) and jumps to virtual desktops
 (modifiers + number). Windows x64 only, published with Native AOT as a single exe. It reads the same
 `window-switcher.ini` file and format as the original, so config compatibility with the original matters.
@@ -19,8 +19,8 @@ dotnet publish src -c Release -o publish # Native AOT build; needs .NET 11 SDK +
 - There is no test project and no linter. Tests are `Check(...)` lines in `test/SelfTest.cs`, compiled into the exe; add new ones there.
   There is no way to run a single check — the exit code names the first failing line.
 - The exe is `WinExe` (no console): nothing is printed, and a shell does not wait for it. To get the exit code
-  of the published exe use `(Start-Process publish\skok.exe --selftest -Wait -PassThru).ExitCode`.
-- A running instance holds the hooks and the single-instance mutex. `skok --exit` stops it;
+  of the published exe use `(Start-Process publish\skocko.exe --selftest -Wait -PassThru).ExitCode`.
+- A running instance holds the hooks and the single-instance mutex. `skocko --exit` stops it;
   launching a second instance only signals the first to reload its config and exits.
 
 - `--selftest` only covers the pure logic. The keyboard hook, the actual switching and desktop switching
@@ -36,8 +36,8 @@ dotnet publish src -c Release -o publish # Native AOT build; needs .NET 11 SDK +
 
 - **Only the ini is shared**: `%LOCALAPPDATA%\WindowSwitcher\window-switcher.ini`. The `WindowSwitcher` /
   `window-switcher` left in `Config.cs` is there for that, not a missed rename. Everything else has its own
-  name (mutex `SkokMutex`, events `SkokReloadConfigEvent` / `SkokExitEvent`, Run key value `Skok`, task
-  `Skok_StartupTask`), so nothing stops the original and skok from running at the same time, each with its
+  name (mutex `SkockoMutex`, events `SkockoReloadConfigEvent` / `SkockoExitEvent`, Run key value `Skocko`, task
+  `Skocko_StartupTask`), so nothing stops the original and skocko from running at the same time, each with its
   own keyboard hook on the same hotkey. Make sure only one of them runs.
 - The ini is shared, so it may contain keys this port ignores on purpose: `trayicon` and the whole
   `[switch-apps]` section (the Alt+Tab icon overlay). Unknown keys must stay silently ignored.
@@ -49,7 +49,7 @@ dotnet publish src -c Release -o publish # Native AOT build; needs .NET 11 SDK +
 
 ## Architecture
 
-Flat layout in `src/`, one static class per file in namespace `Skok`, no dependencies beyond the BCL.
+Flat layout in `src/`, one static class per file in namespace `Skocko`, no dependencies beyond the BCL.
 The README has a file-by-file table; what follows is how they fit together.
 
 **Single-threaded message loop.** `App.Run` runs a `GetMessageW` loop on the main thread. Everything else

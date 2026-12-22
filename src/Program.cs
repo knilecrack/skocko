@@ -1,14 +1,14 @@
 using System.Runtime.InteropServices;
-using Skok;
+using Skocko;
 
-// skok                    run in the background (a second launch reloads the config)
-// skok --exit             stop the running instance
-// skok --config           open the config file in Notepad
-// skok --startup on|off   start at logon
-// skok --selftest         exit code 0 if the built-in checks pass
+// skocko                    run in the background (a second launch reloads the config)
+// skocko --exit             stop the running instance
+// skocko --config           open the config file in Notepad
+// skocko --startup on|off   start at logon
+// skocko --selftest         exit code 0 if the built-in checks pass
 static class Program
 {
-    const string Usage = "Usage: skok [--exit | --config | --startup on|off]";
+    const string Usage = "Usage: skocko [--exit | --config | --startup on|off]";
 
     [STAThread]
     static int Main(string[] args)
@@ -50,7 +50,7 @@ static class Program
         Log.Init(config);
 
         // Held until the process ends
-        Native.CreateMutexW(0, 1, "SkokMutex");
+        Native.CreateMutexW(0, 1, "SkockoMutex");
         if (Marshal.GetLastPInvokeError() == 183 /* ERROR_ALREADY_EXISTS */)
         {
             // Another instance is running, signal it to reload config

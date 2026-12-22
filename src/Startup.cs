@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using static Skok.Native;
+using static Skocko.Native;
 
-namespace Skok;
+namespace Skocko;
 
 /// <summary>
 /// Starts the app at logon: through the registry Run key normally, through a scheduled task
@@ -9,9 +9,9 @@ namespace Skok;
 /// </summary>
 static unsafe class Startup
 {
-    const string TaskName = "Skok_StartupTask";
+    const string TaskName = "Skocko_StartupTask";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string RunName = "Skok";
+    const string RunName = "Skocko";
 
     public static void Set(bool enable, bool isAdmin)
     {
@@ -19,7 +19,7 @@ static unsafe class Startup
         if (taskExists && !isAdmin)
         {
             throw new InvalidOperationException(
-                "Startup was enabled as administrator. Run 'skok --startup off' as administrator first.");
+                "Startup was enabled as administrator. Run 'skocko --startup off' as administrator first.");
         }
 
         RegDeleteKeyValueW(HKCU, RunKey, RunName);
@@ -101,7 +101,7 @@ static unsafe class Startup
               </Actions>
             </Task>
             """;
-        string xmlPath = Path.Combine(Path.GetTempPath(), "skok-task.xml");
+        string xmlPath = Path.Combine(Path.GetTempPath(), "skocko-task.xml");
         // UTF-16 with a byte order mark, which is how a string sits in memory anyway
         if (!WriteFile(xmlPath, MemoryMarshal.AsBytes(("\uFEFF" + xml).AsSpan())))
         {

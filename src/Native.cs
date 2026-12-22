@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Skok;
+namespace Skocko;
 
 // Every Win32 function, struct and COM interface the app uses. Handles (HWND, HANDLE, HHOOK)
 // are plain nint, BOOL results are int (0 = false).
@@ -224,7 +224,7 @@ static unsafe partial class Native
         return sid;
     }
 
-    public static void Alert(string text) => MessageBoxW(0, text, "Skok Error", 0x10);
+    public static void Alert(string text) => MessageBoxW(0, text, "Skocko Error", 0x10);
 
     // user32: hooks and messages
     [LibraryImport("user32")]

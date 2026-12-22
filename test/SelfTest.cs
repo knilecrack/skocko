@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Skok;
+namespace Skocko;
 
 /// Checks of the logic that needs no real windows. There is no console to print to,
 /// so the exit code is 0 if all pass, else the line number of the first check that failed.

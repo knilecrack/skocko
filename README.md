@@ -1,4 +1,4 @@
-# skok
+# skocko
 
 A C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher) with the UI removed.
 It runs in the background with no window and no tray icon, and is compiled with Native AOT into a
@@ -22,16 +22,16 @@ dotnet publish src -c Release -o publish
 ## Use
 
 ```
-skok                    run in the background
-skok --exit             stop the running instance
-skok --config           open the config file in Notepad
-skok --startup on|off   start at logon
-skok --selftest         exit code 0 if the built-in checks pass
+skocko                    run in the background
+skocko --exit             stop the running instance
+skocko --config           open the config file in Notepad
+skocko --startup on|off   start at logon
+skocko --selftest         exit code 0 if the built-in checks pass
 ```
 
 Starting it a second time reloads the config of the running instance instead.
 
-Windows of apps running as administrator can only be switched if skok runs as
+Windows of apps running as administrator can only be switched if skocko runs as
 administrator too. `--startup on` from an elevated prompt registers a scheduled task that starts
 it elevated at logon.
 

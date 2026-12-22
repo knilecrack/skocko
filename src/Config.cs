@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Skok;
+namespace Skocko;
 
 /// A modifier + key pair, as keyboard scan codes.
 sealed class Hotkey
