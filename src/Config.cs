@@ -17,8 +17,8 @@ sealed class Hotkey
     /// </summary>
     public static Hotkey? Parse(string value)
     {
-        string[] keys = value.ToLowerInvariant().Replace(" ", "").Replace("vk_", "").Split('+');
-        if (keys.Length != 2)
+        List<string> keys = Config.Split(value.ToLowerInvariant().Replace(" ", "").Replace("vk_", ""), '+');
+        if (keys.Count != 2)
         {
             return null;
         }
@@ -215,9 +215,14 @@ sealed class Config
         if (v is not (null or ""))
         {
             config.Hotkeys = [];
-            foreach (string part in v.Split("||", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            // Hotkeys are separated by "||". A single "|" is a key, so make the separator one
+            // character that can't be in the value before splitting.
+            foreach (string part in Split(v.Replace("||", "\n"), '\n'))
             {
-                config.Hotkeys.Add(Hotkey.Parse(part) ?? throw new FormatException("Invalid switch windows hotkey"));
+                if (part != "")
+                {
+                    config.Hotkeys.Add(Hotkey.Parse(part) ?? throw new FormatException("Invalid switch windows hotkey"));
+                }
             }
 
             if (config.Hotkeys.Count == 0)
@@ -228,7 +233,9 @@ sealed class Config
         v = Get(ini, "switch-windows.blacklist");
         if (v != null)
         {
-            config.Blacklist = v.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            List<string> names = Split(v, ',');
+            names.RemoveAll(name => name == "");
+            config.Blacklist = names.ToArray();
         }
 
         config.IgnoreMinimal = Bool(ini, "switch-windows.ignore_minimal") ?? false;
@@ -255,9 +262,8 @@ sealed class Config
     {
         var values = new List<string>();
         string section = "";
-        foreach (string raw in text.Split('\n'))
+        foreach (string line in Split(text, '\n'))
         {
-            string line = raw.Trim();
             if (line.Length == 0 || line[0] is '#' or ';')
             {
                 continue;
@@ -276,6 +282,25 @@ sealed class Config
             }
         }
         return values;
+    }
+
+    /// <summary>
+    /// The parts of a text between separators, each without the white space around it. Our own,
+    /// as string.Split brings 8 KB of code along.
+    /// </summary>
+    public static List<string> Split(string text, char separator)
+    {
+        var parts = new List<string>();
+        int start = 0;
+        for (int i = 0; i <= text.Length; i++)
+        {
+            if (i == text.Length || text[i] == separator)
+            {
+                parts.Add(text[start..i].Trim());
+                start = i + 1;
+            }
+        }
+        return parts;
     }
 
     /// <summary>

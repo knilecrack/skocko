@@ -43,7 +43,7 @@ static unsafe class Keyboard
 
     public static void Update(Config config)
     {
-        s_hotkeys = [.. config.Hotkeys];
+        s_hotkeys = config.Hotkeys.ToArray();
         s_desktopModifiers = config.DesktopModifiers;
     }
 

@@ -77,7 +77,7 @@ static class SelfTest
         Config.Load();
         _ = new Config().OnlyCurrentDesktop;
         var (desktops, current) = Desktop.ReadDesktops();
-        Check(desktops.Contains(current));
+        Check(Array.IndexOf(desktops, current) >= 0);
         Check(Native.CurrentUserSid().StartsWith("S-1-"));
         Check(Native.Run("cmd /c exit 7", wait: true) == 7);
 

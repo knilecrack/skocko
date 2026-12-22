@@ -21,9 +21,9 @@ static unsafe class Desktop
     public static uint? ParseModifiers(string value)
     {
         uint mods = 0;
-        foreach (string key in value.Split('+'))
+        foreach (string key in Config.Split(value, '+'))
         {
-            switch (key.Trim().ToLowerInvariant())
+            switch (key.ToLowerInvariant())
             {
                 case "win": mods |= ModWin; break;
                 case "ctrl": mods |= ModCtrl; break;
@@ -206,7 +206,7 @@ static unsafe class Desktop
             return desktops[target];
         }
         // Already there: go back, unless the previous desktop has been closed since
-        return previous != current && previous is Guid id && desktops.Contains(id) ? previous : null;
+        return previous != current && previous is Guid id && Array.IndexOf(desktops, id) >= 0 ? previous : null;
     }
 
     /// <summary>

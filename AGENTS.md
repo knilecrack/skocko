@@ -99,15 +99,18 @@ keeps the previous config. Logging exists only in Debug builds (`[Conditional("D
 
 - **Priorities are speed and low memory, not UI.** No WinForms/WPF (neither works with Native AOT) and no
   NuGet packages. The goal is to match the original Rust exe (0.64 MB, 1.8 MB private memory, 3 threads idle); an empty
-  Native AOT program is 0.72 MB. Now: 0.86 MB exe, about 3.4 MB private memory, 3 threads idle. Check the
+  Native AOT program is 0.72 MB. Now: 0.81 MB exe, about 3.4 MB private memory, 3 threads idle, which is
+  considered good enough: don't trade readability for more. Check the
   published exe size after adding any BCL type: reflection (`Enum.Parse`, `typeof` tricks), `Process`,
   `Registry`, `File`, `Path`, `Thread`, `WaitHandle`, `DateTime.Now`, parsing a `Guid` from text, formatting
-  a number into a string, and new generic collection types (`Dictionary`, `HashSet`; `List<T>` is already
+  a number into a string, `string.Split` (use `Config.Split`), LINQ, and new generic collection types (`Dictionary`, `HashSet`; `List<T>` is already
   in) each cost several KB to hundreds of KB. Use the Win32 helpers in `Native.cs` instead (`ReadFile`, `WriteFile`, `RegRead`, `Run`,
   `CreateEventW`, ...). `DateTime.Now` is fine in `Log`, which is Debug only.
   `ConcurrentGarbageCollection` is off in the csproj for that reason.
 - Target is .NET 11, `win-x64` only (`GetWindowLongPtrW` and the struct layouts assume 64-bit).
-- **Native AOT**: no reflection-based interop. P/Invokes are `[LibraryImport]` on the partial class `Native`,
+- **Native AOT**: no reflection-based interop. P/Invokes are `[LibraryImport]` on the partial class `Native`
+  and are linked directly (`DirectPInvoke` in the csproj: a function from a new DLL needs that DLL added
+  there, and its `.lib` under `NativeLibrary` if the linker can't find it),
   COM objects are plain `nint` pointers called through their function table by slot (helpers in
   `Native.cs`; `[GeneratedComInterface]` pulls in the reflection stack), and callbacks are `[UnmanagedCallersOnly]` static methods
   passed as function pointers (`&OnKey`) — not delegates. All Win32 declarations live in `Native.cs`.
