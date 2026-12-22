@@ -1,0 +1,67 @@
+# window-switcher-cs
+
+A C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher) with the UI removed.
+It runs in the background with no window and no tray icon, and is compiled with Native AOT into a
+single 2.5 MB exe that needs no .NET runtime installed.
+
+- **Switch between windows of the same app** with <kbd>Alt</kbd>+<kbd>`</kbd>, like macOS.
+  Hold <kbd>Shift</kbd> to go backwards.
+- **Jump straight to a virtual desktop** with modifiers + a number key (off by default).
+  Pressing the number of the current desktop goes back to the previous one.
+
+Not ported: the <kbd>Alt</kbd>+<kbd>Tab</kbd> app switcher (it is an icon overlay) and the tray icon.
+
+## Build
+
+Needs the .NET 11 SDK and the Visual Studio C++ build tools (for the Native AOT linker). Windows x64 only.
+
+```
+dotnet publish -c Release -o publish
+```
+
+## Use
+
+```
+window-switcher                    run in the background
+window-switcher --exit             stop the running instance
+window-switcher --config           open the config file in Notepad
+window-switcher --startup on|off   start at logon
+window-switcher --selftest         exit code 0 if the built-in checks pass
+```
+
+Starting it a second time reloads the config of the running instance instead.
+
+Windows of apps running as administrator can only be switched if window-switcher runs as
+administrator too. `--startup on` from an elevated prompt registers a scheduled task that starts
+it elevated at logon.
+
+## Configure
+
+The config file is `%LOCALAPPDATA%\WindowSwitcher\window-switcher.ini`, the same file and format the
+original uses, so the two can share it. If that folder doesn't exist, a `window-switcher.ini` next
+to the exe is used. See [window-switcher.ini](window-switcher.ini) for all options.
+
+Changes are picked up automatically within a couple of seconds. An invalid value shows an error
+box, and the previous settings stay in effect.
+
+There is no console, so errors are shown in a message box. Set `path` in the `[log]` section to
+write a log file.
+
+## Code
+
+| File | What it does |
+|---|---|
+| `Program.cs` | Command line, single instance |
+| `App.cs` | Message loop, window switching logic, config reload |
+| `Keyboard.cs` | Low-level keyboard hook |
+| `WindowList.cs` | Which windows can be switched to, grouped by app |
+| `Foreground.cs` | Blacklist and window creation order |
+| `Desktop.cs` | Virtual desktop switching |
+| `Config.cs` | Ini file and hotkey parsing |
+| `Startup.cs` | Start at logon |
+| `Native.cs` | Win32 declarations |
+| `SelfTest.cs` | Checks behind `--selftest` |
+
+## License
+
+MIT, like the original. See [LICENSE](LICENSE).
