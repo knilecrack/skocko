@@ -6,32 +6,39 @@ using Microsoft.Win32;
 
 namespace Skok;
 
+/// <summary>
 /// Starts the app at logon: through the registry Run key normally, through a scheduled task
 /// when running as administrator (the Run key can't start an elevated app).
+/// </summary>
 static class Startup
 {
     const string TaskName = "Skok_StartupTask";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RunName = "Skok";
 
-    public static void Set(bool enable, bool isAdmin)
+    public static async Task Set(bool enable, bool isAdmin)
     {
-        bool taskExists = Schtasks("/query", "/tn", TaskName).ExitCode == 0;
+        bool taskExists = (await Schtasks("/query", "/tn", TaskName)).ExitCode == 0;
         if (taskExists && !isAdmin)
+        {
             throw new InvalidOperationException(
                 "Startup was enabled as administrator. Run 'skok --startup off' as administrator first.");
+        }
 
         using RegistryKey run = Registry.CurrentUser.CreateSubKey(RunKey);
         run.DeleteValue(RunName, throwOnMissingValue: false);
-        if (taskExists) Check(Schtasks("/delete", "/tn", TaskName, "/f"));
+        if (taskExists)
+        {
+            Check(await Schtasks("/delete", "/tn", TaskName, "/f"));
+        }
         if (!enable) return;
 
         string exe = Environment.ProcessPath!;
-        if (isAdmin) CreateTask(exe);
+        if (isAdmin) await CreateTask(exe);
         else run.SetValue(RunName, exe);
     }
 
-    static void CreateTask(string exe)
+    static async Task CreateTask(string exe)
     {
         string time = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
         string author = SecurityElement.Escape($@"{Environment.UserDomainName}\{Environment.UserName}");
@@ -88,7 +95,7 @@ static class Startup
         File.WriteAllText(xmlPath, xml, Encoding.Unicode);
         try
         {
-            Check(Schtasks("/create", "/tn", TaskName, "/xml", xmlPath, "/f"));
+            Check(await Schtasks("/create", "/tn", TaskName, "/xml", xmlPath, "/f"));
         }
         finally
         {
@@ -96,7 +103,7 @@ static class Startup
         }
     }
 
-    static (int ExitCode, string Error) Schtasks(params string[] args)
+    static async Task<(int ExitCode, string Error)> Schtasks(params string[] args)
     {
         var info = new ProcessStartInfo("schtasks", args)
         {
@@ -106,9 +113,11 @@ static class Startup
             RedirectStandardError = true,
         };
         using Process process = Process.Start(info)!;
-        process.StandardOutput.ReadToEnd();
-        string error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
+        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> errorTask = process.StandardError.ReadToEndAsync();
+        await Task.WhenAll(outputTask, errorTask, process.WaitForExitStatusAsync());
+        string output = await outputTask;
+        string error = await errorTask;
         return (process.ExitCode, error);
     }
 

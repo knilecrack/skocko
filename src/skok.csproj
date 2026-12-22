@@ -11,6 +11,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishAot>true</PublishAot>
+    <!-- Runtime async (experimental in .NET 11): the runtime suspends async methods, no compiler state machines -->
+    <EnablePreviewFeatures>true</EnablePreviewFeatures>
+    <Features>$(Features);runtime-async=on</Features>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- No background GC thread: the heap is tiny, a blocking GC takes well under a millisecond -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

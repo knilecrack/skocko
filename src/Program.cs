@@ -9,12 +9,11 @@ static class Program
 {
     const string Usage = "Usage: skok [--exit | --config | --startup on|off]";
 
-    [STAThread]
-    static int Main(string[] args)
+    static async Task<int> Main(string[] args)
     {
         try
         {
-            return Run(args);
+            return await Run(args);
         }
         catch (Exception e)
         {
@@ -24,7 +23,7 @@ static class Program
         }
     }
 
-    static int Run(string[] args)
+    static async Task<int> Run(string[] args)
     {
         switch (args.Length > 0 ? args[0] : null)
         {
@@ -37,7 +36,7 @@ static class Program
                 Config.Edit();
                 return 0;
             case "--startup" when args.Length == 2 && args[1] is "on" or "off":
-                Startup.Set(args[1] == "on", WindowList.IsElevated(Native.GetCurrentProcess()));
+                await Startup.Set(args[1] == "on", WindowList.IsElevated(Native.GetCurrentProcess()));
                 return 0;
             case "--selftest":
                 return SelfTest.Run();

@@ -2,7 +2,7 @@
 
 A C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher) with the UI removed.
 It runs in the background with no window and no tray icon, and is compiled with Native AOT into a
-single 2.5 MB exe that needs no .NET runtime installed.
+single 2.7 MB exe that needs no .NET runtime installed.
 
 - **Switch between windows of the same app** with <kbd>Alt</kbd>+<kbd>`</kbd>, like macOS.
   Hold <kbd>Shift</kbd> to go backwards.
