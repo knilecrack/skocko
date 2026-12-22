@@ -72,10 +72,20 @@ through the window owned by the `ApplicationFrameHost` frame). Groups are in z-o
 `s_cycle` — the list as it was at the first press — and walks it while the modifier is held; otherwise it
 would only toggle between the top two windows. `WM_SWITCH_WINDOWS_DONE` (modifier released) ends the cycle.
 
-**Desktop switching** (`Desktop.Switch`): there is no public API to change the virtual desktop, so it reads
-the desktop GUID list from the registry and activates the topmost window on the target desktop (Windows
-follows focus). For an empty desktop it creates a short-lived invisible window, moves it there and
-activates it. The dummy key tap keeps a lone Win/Alt release from opening the start menu or a menu bar.
+**Desktop switching** (`Desktop.Switch`): there is no public API to change the virtual desktop. It reads
+the desktop GUID list from the registry and then tries two ways, in this order:
+
+1. The shell's own `IVirtualDesktopManagerInternal::SwitchDesktop` (`SwitchThroughShell`). Undocumented:
+   Microsoft changes the interface id whenever its layout changes, and only the id of Windows 11 24H2 and
+   later is known here (`Native.cs`). Before switching, its answers are checked against the registry. The
+   shell does not move the focus, so the top window of the new desktop (or the desktop itself) is
+   activated afterwards. Method slots come from <https://github.com/MScholtes/VirtualDesktop>; to support
+   a new Windows release, take the new id and slots from there.
+2. If that interface isn't there or fails: activate the topmost window on the target desktop, as Windows
+   follows the focus. For an empty desktop, create a short-lived invisible window, move it there and
+   activate it.
+
+The dummy key tap keeps a lone Win/Alt release from opening the start menu or a menu bar.
 
 **Elevation**: windows of elevated processes can't be activated from a non-elevated process, so they are
 filtered out unless we are elevated too. `Startup` mirrors this: Run registry key normally, a scheduled task
@@ -89,10 +99,11 @@ keeps the previous config. Logging exists only in Debug builds (`[Conditional("D
 
 - **Priorities are speed and low memory, not UI.** No WinForms/WPF (neither works with Native AOT) and no
   NuGet packages. The goal is to match the original Rust exe (0.64 MB, 1.8 MB private memory, 3 threads idle); an empty
-  Native AOT program is 0.72 MB. Now: 1.0 MB exe, about 3.5 MB private memory, 3 threads idle. Check the
+  Native AOT program is 0.72 MB. Now: 0.86 MB exe, about 3.4 MB private memory, 3 threads idle. Check the
   published exe size after adding any BCL type: reflection (`Enum.Parse`, `typeof` tricks), `Process`,
-  `Registry`, `File`, `WaitHandle`, `DateTime.Now` and new generic collection types each cost tens to
-  hundreds of KB. Use the Win32 helpers in `Native.cs` instead (`ReadFile`, `WriteFile`, `RegRead`, `Run`,
+  `Registry`, `File`, `Path`, `Thread`, `WaitHandle`, `DateTime.Now`, parsing a `Guid` from text, formatting
+  a number into a string, and new generic collection types (`Dictionary`, `HashSet`; `List<T>` is already
+  in) each cost several KB to hundreds of KB. Use the Win32 helpers in `Native.cs` instead (`ReadFile`, `WriteFile`, `RegRead`, `Run`,
   `CreateEventW`, ...). `DateTime.Now` is fine in `Log`, which is Debug only.
   `ConcurrentGarbageCollection` is off in the csproj for that reason.
 - Target is .NET 11, `win-x64` only (`GetWindowLongPtrW` and the struct layouts assume 64-bit).

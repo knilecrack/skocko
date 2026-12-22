@@ -1,10 +1,14 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using static Skocko.Native;
 
 namespace Skocko;
 
+/// <summary>
 /// The running app: a message loop on the main thread. The keyboard hook and the config watcher
 /// post messages to it, so everything here runs on that one thread and needs no locks.
-static class App
+/// </summary>
+static unsafe class App
 {
     public const uint WM_SWITCH_WINDOWS = WM_APP + 1;
     public const uint WM_SWITCH_WINDOWS_DONE = WM_APP + 2;
@@ -34,7 +38,7 @@ static class App
 
         Foreground.Start(config.Blacklist);
         Keyboard.Start(config);
-        new Thread(WatchConfig) { IsBackground = true }.Start();
+        StartThread(&WatchConfig);
 
         while (GetMessageW(out MSG msg, 0, 0, 0) > 0)
         {
@@ -76,17 +80,28 @@ static class App
         }
     }
 
+    /// <summary>
     /// Goes to the next window of the app that `hwnd` belongs to.
+    /// </summary>
     static void SwitchWindows(nint hwnd, bool reverse)
     {
         var apps = WindowList.List(
             s_config.IgnoreMinimal, s_config.OnlyCurrentDesktop, s_isAdmin, s_config.MergeBrowserProfiles);
         string? app = null;
         List<nint> windows = [];
-        foreach (var (key, group) in apps)
-            if (group.Contains(hwnd)) (app, windows) = (key, group);
+        foreach (AppWindows group in apps)
+        {
+            if (group.Windows.Contains(hwnd))
+            {
+                (app, windows) = (group.Key, group.Windows);
+            }
+        }
+
         int count = windows.Count;
-        if (app == null || count == 1) return;
+        if (app == null || count == 1)
+        {
+            return;
+        }
 
         if (s_config.CreationOrder)
         {
@@ -109,7 +124,10 @@ static class App
             {
                 // New press: go back to the window the last cycle started from
                 int i = windows.IndexOf(cycleStart);
-                if (cycleStart != start && i >= 0) index = i;
+                if (cycleStart != start && i >= 0)
+                {
+                    index = i;
+                }
             }
             else
             {
@@ -142,14 +160,17 @@ static class App
         {
             Log.Error($"Failed to reload configuration: {e}");
             // On its own thread: a message box here would stall the keyboard hook's thread
-            string message = $"Failed to reload configuration: {e.Message}";
-            new Thread(() => Alert(message)) { IsBackground = true }.Start();
+            s_alert = "Failed to reload configuration: " + e.Message;
+            StartThread(&ShowAlert);
         }
     }
 
+    /// <summary>
     /// Reloads the config when another instance asks for it or when the file changes,
     /// and quits when `skocko --exit` asks for it.
-    static unsafe void WatchConfig()
+    /// </summary>
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    static uint WatchConfig(nint parameter)
     {
         nint* events = stackalloc nint[] { CreateEventW(0, 0, 0, ReloadEventName), CreateEventW(0, 0, 0, ExitEventName) };
         long modified = Config.ModifiedTime();
@@ -160,12 +181,30 @@ static class App
             if (signaled == 1)
             {
                 Post(WM_QUIT, 0);
-                return;
+                return 0;
             }
             long now = Config.ModifiedTime();
             bool changed = now != 0 && now != modified;
             modified = now;
-            if (signaled == 0 || changed) Post(WM_RELOAD_CONFIG, 0);
+            if (signaled == 0 || changed)
+            {
+                Post(WM_RELOAD_CONFIG, 0);
+            }
         }
     }
+
+    static string s_alert = "";
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    static uint ShowAlert(nint parameter)
+    {
+        Alert(s_alert);
+        return 0;
+    }
+
+    /// <summary>
+    /// Starts a thread straight from Windows. It ends with the process, and it costs less exe
+    /// size than a .NET Thread. The function must not throw.
+    /// </summary>
+    static void StartThread(delegate* unmanaged[Stdcall]<nint, uint> start) => CloseHandle(CreateThread(0, 0, start, 0, 0, out _));
 }

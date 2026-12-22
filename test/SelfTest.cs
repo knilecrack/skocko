@@ -2,8 +2,10 @@ using System.Runtime.CompilerServices;
 
 namespace Skocko;
 
+/// <summary>
 /// Checks of the logic that needs no real windows. There is no console to print to,
 /// so the exit code is 0 if all pass, else the line number of the first check that failed.
+/// </summary>
 static class SelfTest
 {
     static int s_failedLine;
@@ -27,10 +29,10 @@ static class SelfTest
             level = debug
             """);
         Check(config.Hotkeys.Count == 2 && config.Hotkeys[1].Mod0 == 0x1d);
-        Check(config.Blacklist.Count == 2 && config.Blacklist.Contains("bar.exe"));
+        Check(config.Blacklist.Length == 2 && Config.Listed(config.Blacklist, "bar.exe"));
         Check(config.CreationOrder && !config.IgnoreMinimal && config.LogLevel == LogLevel.Debug);
         Check(Config.Parse("").Hotkeys.Count == 1);
-        Check(Config.Parse("[switch-windows]\nblacklist =").Blacklist.Count == 0);
+        Check(Config.Parse("[switch-windows]\nblacklist =").Blacklist.Length == 0);
         Check(new Config().DesktopModifiers == 0);
         Check(Config.Parse("[switch-desktops]\nenable = yes").DesktopModifiers == 7);
         Check(Throws(() => Config.Parse("[switch-desktops]\nmodifiers = win+foo")));
@@ -79,10 +81,17 @@ static class SelfTest
         Check(Native.CurrentUserSid().StartsWith("S-1-"));
         Check(Native.Run("cmd /c exit 7", wait: true) == 7);
 
+        // the shell's undocumented desktop interface: fine if absent, but if it is there it has to
+        // agree with the registry, or we would be calling into the wrong layout
+        Check(Desktop.ShellAgrees() != false);
+
         // COM by hand: some window has to be on a virtual desktop, and reading the app id of
         // every window must not crash
         Check(all.Exists(hwnd => Desktop.DesktopOf(hwnd) != null));
-        foreach (nint hwnd in all) WindowList.AppUserModelId(hwnd);
+        foreach (nint hwnd in all)
+        {
+            WindowList.AppUserModelId(hwnd);
+        }
 
         return s_failedLine;
     }
@@ -91,7 +100,10 @@ static class SelfTest
 
     static void Check(bool ok, [CallerLineNumber] int line = 0)
     {
-        if (!ok && s_failedLine == 0) s_failedLine = line;
+        if (!ok && s_failedLine == 0)
+        {
+            s_failedLine = line;
+        }
     }
 
     static bool Throws(Action action)

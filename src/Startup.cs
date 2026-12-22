@@ -27,7 +27,10 @@ static unsafe class Startup
         {
             Check(Schtasks($"/delete /tn {TaskName} /f"));
         }
-        if (!enable) return;
+        if (!enable)
+        {
+            return;
+        }
 
         string exe = Environment.ProcessPath!;
         if (isAdmin)
@@ -101,7 +104,7 @@ static unsafe class Startup
               </Actions>
             </Task>
             """;
-        string xmlPath = Path.Combine(Path.GetTempPath(), "skocko-task.xml");
+        string xmlPath = Environment.GetEnvironmentVariable("TEMP") + @"\skocko-task.xml";
         // UTF-16 with a byte order mark, which is how a string sits in memory anyway
         if (!WriteFile(xmlPath, MemoryMarshal.AsBytes(("\uFEFF" + xml).AsSpan())))
         {
@@ -117,7 +120,9 @@ static unsafe class Startup
         }
     }
 
+    /// <summary>
     /// Runs schtasks and returns its exit code.
+    /// </summary>
     static int Schtasks(string arguments) => Run("schtasks " + arguments, wait: true);
 
     static void Check(int exitCode)
@@ -128,7 +133,9 @@ static unsafe class Startup
         }
     }
 
+    /// <summary>
     /// Escapes text for use in XML.
+    /// </summary>
     static string Escape(string text) => text
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
         .Replace("\"", "&quot;").Replace("'", "&apos;");

@@ -64,7 +64,11 @@ static class Program
 
     static void Signal(nint handle)
     {
-        if (handle == 0) return;
+        if (handle == 0)
+        {
+            return;
+        }
+
         Native.SetEvent(handle);
         Native.CloseHandle(handle);
     }
