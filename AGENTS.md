@@ -6,8 +6,8 @@ This file provides guidance to coding agents when working with code in this repo
 
 Skocko ("skočko", the little jumper) is a UI-less C# port of [sigoden/window-switcher](https://github.com/sigoden/window-switcher): a background process
 (no window, no tray icon) that switches between windows of the same app (Alt+`) and jumps to virtual desktops
-(modifiers + number). Windows x64 only, published with Native AOT as a single exe. It reads the same
-`window-switcher.ini` file and format as the original, so config compatibility with the original matters.
+(modifiers + number). Windows x64 only, published with Native AOT as a single exe. Its `skocko.ini` has the
+same format as the original's `window-switcher.ini`, so config compatibility with the original matters.
 
 ## Commands
 
@@ -34,13 +34,13 @@ dotnet publish src -c Release -o publish # Native AOT build; needs .NET 11 SDK +
 
 ## Relationship to the original
 
-- **Only the ini is shared**: `%LOCALAPPDATA%\WindowSwitcher\window-switcher.ini`. The `WindowSwitcher` /
-  `window-switcher` left in `Config.cs` is there for that, not a missed rename. Everything else has its own
-  name (mutex `SkockoMutex`, events `SkockoReloadConfigEvent` / `SkockoExitEvent`, Run key value `Skocko`, task
-  `Skocko_StartupTask`), so nothing stops the original and skocko from running at the same time, each with its
-  own keyboard hook on the same hotkey. Make sure only one of them runs.
-- The ini is shared, so it may contain keys this port ignores on purpose: `trayicon` and the whole
-  `[switch-apps]` section (the Alt+Tab icon overlay). Unknown keys must stay silently ignored.
+- **Nothing is shared at run time**: skocko has its own config (`%LOCALAPPDATA%\Skocko\skocko.ini`), mutex
+  (`SkockoMutex`), events (`SkockoReloadConfigEvent` / `SkockoExitEvent`), Run key value (`Skocko`) and task
+  (`Skocko_StartupTask`). So nothing stops the original and skocko from running at the same time, each with
+  its own keyboard hook on the same hotkey. Make sure only one of them runs.
+- The ini format is the original's, so that a `window-switcher.ini` can be copied over as is. It may then
+  contain keys this port ignores on purpose: `trayicon` and the whole `[switch-apps]` section (the Alt+Tab
+  icon overlay). Unknown keys must stay silently ignored.
 - Deliberate differences, not bugs to "fix":
   - An invalid config at startup is an error box and exit; the original silently falls back to defaults.
   - A successful reload is only logged; there is no tray balloon.
@@ -108,5 +108,5 @@ keeps the previous config. Logging exists only in Debug builds (`[Conditional("D
 - Logic that needs no real windows is kept in pure, public static functions (`Hotkey.Parse`, `Config.Parse`,
   `Desktop.Pick`, `WindowList.BrowserKey`, `Foreground.SortByCreation`) so `SelfTest` can cover it.
 - `// ponytail:` comments mark deliberate shortcuts with their known ceiling and upgrade path.
-- New ini options should be added to the commented default `src/window-switcher.ini`, which is
+- New ini options should be added to the commented default `src/skocko.ini`, which is
   copied next to the exe and used as the template by `--config`.

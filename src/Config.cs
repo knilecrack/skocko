@@ -166,13 +166,13 @@ sealed class Config
         _ => null,
     };
 
-    /// %LOCALAPPDATA%\WindowSwitcher\window-switcher.ini, or the one next to the exe if that
+    /// %LOCALAPPDATA%\Skocko\skocko.ini, or the one next to the exe if that
     /// is the only one that exists.
     public static string FilePath()
     {
-        const string name = "window-switcher.ini";
+        const string name = "skocko.ini";
         string userDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowSwitcher");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Skocko");
         string exeFile = Path.Combine(AppContext.BaseDirectory, name);
         if (!Native.DirectoryExists(userDir) && Native.FileExists(exeFile)) return exeFile;
         return Path.Combine(userDir, name);
@@ -188,7 +188,7 @@ sealed class Config
         if (!Native.FileExists(path))
         {
             Native.CreateDirectoryW(Path.GetDirectoryName(path)!, 0);
-            string defaults = Path.Combine(AppContext.BaseDirectory, "window-switcher.ini");
+            string defaults = Path.Combine(AppContext.BaseDirectory, "skocko.ini");
             if (Native.CopyFileW(defaults, path, 1) == 0) Native.WriteFile(path, []);
         }
         if (Native.Run($"notepad.exe \"{path}\"", wait: false) < 0)

@@ -37,9 +37,9 @@ it elevated at logon.
 
 ## Configure
 
-The config file is `%LOCALAPPDATA%\WindowSwitcher\window-switcher.ini`, the same file and format the
-original uses, so the two can share it. If that folder doesn't exist, a `window-switcher.ini` next
-to the exe is used. See [window-switcher.ini](src/window-switcher.ini) for all options.
+The config file is `%LOCALAPPDATA%\Skocko\skocko.ini`. If that folder doesn't exist, a `skocko.ini`
+next to the exe is used. See [skocko.ini](src/skocko.ini) for all options. The format is the one the
+original uses, so its `window-switcher.ini` can be copied over as is.
 
 Changes are picked up automatically within a couple of seconds. An invalid value shows an error
 box, and the previous settings stay in effect.
