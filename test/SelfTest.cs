@@ -33,6 +33,12 @@ static class SelfTest
         Check(config.CreationOrder && !config.IgnoreMinimal && config.LogLevel == LogLevel.Debug);
         Check(Config.Parse("").Hotkeys.Count == 1);
         Check(Config.Parse("[switch-windows]\nblacklist =").Blacklist.Length == 0);
+        Check(Config.Parse("[switch-windows]\nonly_current_desktop = yes").OnlyCurrentDesktop);
+        Check(!Config.Parse("[switch-windows]\nonly_current_desktop = no").OnlyCurrentDesktop);
+        // "auto" follows the Windows setting, like no setting at all. This only catches "auto"
+        // being read as "no" on a machine where Windows says "current desktop only", the default.
+        Check(Config.Parse("[switch-windows]\nonly_current_desktop = auto").OnlyCurrentDesktop
+            == new Config().OnlyCurrentDesktop);
         Check(new Config().DesktopModifiers == 0);
         Check(new Config().MoveModifiers == 0);
         Check(Config.Parse("[switch-desktops]\nmove_window_modifiers = win+ctrl+shift").MoveModifiers == 7);

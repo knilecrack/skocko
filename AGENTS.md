@@ -95,7 +95,7 @@ The dummy key tap keeps a lone Win/Alt release from opening the start menu or a 
 filtered out unless we are elevated too. `Startup` mirrors this: Run registry key normally, a scheduled task
 (`schtasks` + XML) when elevated.
 
-**Errors**: no console. `Program.Main` and config reload show a message box (`Native.Alert`); a failed reload
+**Errors**: no console. `Program.cs` (top-level statements) and config reload show a message box (`Native.Alert`); a failed reload
 keeps the previous config. Logging exists only in Debug builds (`[Conditional("DEBUG")]` on `Log`), and there only if
 `[log] path` is set in the ini; in Release the calls and their message strings are compiled out.
 

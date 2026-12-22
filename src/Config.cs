@@ -167,7 +167,6 @@ sealed class Config
                 "VirtualDesktopAltTabFilter", MemoryMarshal.AsBytes(new Span<uint>(ref filter)));
             return filter != 0;
         }
-        set => _onlyCurrentDesktop = value;
     }
 
     /// <summary>
@@ -247,7 +246,8 @@ sealed class Config
         config.IgnoreMinimal = Bool(ini, "switch-windows.ignore_minimal") ?? false;
         config.MergeBrowserProfiles = Bool(ini, "switch-windows.merge_browser_profiles") ?? false;
         config.CreationOrder = Bool(ini, "switch-windows.creation_order") ?? false;
-        config.OnlyCurrentDesktop = Bool(ini, "switch-windows.only_current_desktop") ?? false;
+        // Stays null for "auto" or when it isn't set, which means: follow the Windows setting
+        config._onlyCurrentDesktop = Bool(ini, "switch-windows.only_current_desktop");
 
         v = Get(ini, "switch-desktops.move_window_modifiers");
         if (v is not (null or ""))
