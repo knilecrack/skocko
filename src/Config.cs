@@ -173,6 +173,6 @@ sealed class Config
             if (File.Exists(defaults)) File.Copy(defaults, path);
             else File.WriteAllText(path, "");
         }
-        Process.Start("notepad.exe", [path]);
+        Process.StartAndForget("notepad.exe", [path]);
     }
 }

@@ -87,7 +87,7 @@ keeps the previous config. Logging is a no-op unless `[log] path` is set in the 
 ## Conventions and constraints
 
 - **Priorities are speed and low memory, not UI.** No WinForms/WPF (neither works with Native AOT) and no
-  NuGet packages. Baseline to compare against: 2.7 MB exe, about 5 MB private memory, 6 threads when idle.
+  NuGet packages. Baseline to compare against: 2.5 MB exe, about 5 MB private memory, 6 threads when idle.
   `ConcurrentGarbageCollection` is off in the csproj for that reason.
 - Target is .NET 11, `win-x64` only (`GetWindowLongPtrW` and the struct layouts assume 64-bit).
 - **Native AOT**: no reflection-based interop. P/Invokes are `[LibraryImport]` on the partial class `Native`,
@@ -95,9 +95,6 @@ keeps the previous config. Logging is a no-op unless `[log] path` is set in the 
   passed as function pointers (`&OnKey`) — not delegates. All Win32 declarations live in `Native.cs`.
 - An exception escaping an `[UnmanagedCallersOnly]` callback kills the process, so callbacks must not throw.
   `Keyboard.OnKey` should also not allocate: it runs on every key event of the system.
-- `Main` is async (runtime async, a preview feature switched on in the csproj), so `[STAThread]` would be
-  ignored and the main thread is MTA; the COM calls work the same there. Nothing may `await` on the path to
-  `App.Run`: the hook, the message loop and the mutex must stay on the thread that started them.
 - Win32 constants are inlined as literals with the name in a comment (`13 /* WH_KEYBOARD_LL */`) rather than
   declared as named constants.
 - Hotkeys are matched by keyboard **scan code**, not virtual key (table in `Config.cs`).

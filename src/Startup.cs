@@ -16,9 +16,9 @@ static class Startup
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RunName = "Skok";
 
-    public static async Task Set(bool enable, bool isAdmin)
+    public static void Set(bool enable, bool isAdmin)
     {
-        bool taskExists = (await Schtasks("/query", "/tn", TaskName)).ExitCode == 0;
+        bool taskExists = Schtasks("/query", "/tn", TaskName).ExitCode == 0;
         if (taskExists && !isAdmin)
         {
             throw new InvalidOperationException(
@@ -29,16 +29,16 @@ static class Startup
         run.DeleteValue(RunName, throwOnMissingValue: false);
         if (taskExists)
         {
-            Check(await Schtasks("/delete", "/tn", TaskName, "/f"));
+            Check(Schtasks("/delete", "/tn", TaskName, "/f"));
         }
         if (!enable) return;
 
         string exe = Environment.ProcessPath!;
-        if (isAdmin) await CreateTask(exe);
+        if (isAdmin) CreateTask(exe);
         else run.SetValue(RunName, exe);
     }
 
-    static async Task CreateTask(string exe)
+    static void CreateTask(string exe)
     {
         string time = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
         string author = SecurityElement.Escape($@"{Environment.UserDomainName}\{Environment.UserName}");
@@ -95,7 +95,7 @@ static class Startup
         File.WriteAllText(xmlPath, xml, Encoding.Unicode);
         try
         {
-            Check(await Schtasks("/create", "/tn", TaskName, "/xml", xmlPath, "/f"));
+            Check(Schtasks("/create", "/tn", TaskName, "/xml", xmlPath, "/f"));
         }
         finally
         {
@@ -103,7 +103,7 @@ static class Startup
         }
     }
 
-    static async Task<(int ExitCode, string Error)> Schtasks(params string[] args)
+    static (int ExitCode, string Error) Schtasks(params string[] args)
     {
         var info = new ProcessStartInfo("schtasks", args)
         {
@@ -112,13 +112,9 @@ static class Startup
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        using Process process = Process.Start(info)!;
-        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
-        Task<string> errorTask = process.StandardError.ReadToEndAsync();
-        await Task.WhenAll(outputTask, errorTask, process.WaitForExitStatusAsync());
-        string output = await outputTask;
-        string error = await errorTask;
-        return (process.ExitCode, error);
+        // Reads both streams while the process runs, so a full pipe can't block it
+        ProcessTextOutput output = Process.RunAndCaptureText(info);
+        return (output.ExitStatus.ExitCode, output.StandardError);
     }
 
     static void Check((int ExitCode, string Error) result)
