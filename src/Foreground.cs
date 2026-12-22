@@ -42,7 +42,9 @@ static unsafe class Foreground
             throw new InvalidOperationException("Failed to watch foreground");
         }
 
+#if DEBUG
         Log.Info("foreground watcher start");
+#endif
     }
 
     public static void Stop() => UnhookWinEvent(s_hook);

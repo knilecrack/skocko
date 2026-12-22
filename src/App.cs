@@ -35,7 +35,9 @@ static unsafe class App
         s_config = config;
         s_threadId = GetCurrentThreadId();
         s_isAdmin = WindowList.IsElevated(GetCurrentProcess());
+#if DEBUG
         Log.Info($"start, admin: {s_isAdmin}");
+#endif
 
         Foreground.Start(config.Blacklist);
         Keyboard.Start(config);
@@ -158,7 +160,9 @@ static unsafe class App
             Keyboard.Update(config);
             Foreground.SetBlacklist(config.Blacklist);
             s_config = config;
+#if DEBUG
             Log.Info("configuration reloaded");
+#endif
         }
         catch (Exception e)
         {

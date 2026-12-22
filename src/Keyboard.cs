@@ -41,14 +41,16 @@ static unsafe class Keyboard
             throw new InvalidOperationException("Failed to set keyboard hook");
         }
 
+#if DEBUG
         Log.Info("keyboard listener start");
+#endif
     }
 
     public static void Stop() => UnhookWindowsHookEx(s_hook);
 
     public static void Update(Config config)
     {
-        s_hotkeys = config.Hotkeys.ToArray();
+        s_hotkeys = [.. config.Hotkeys];
         s_desktopModifiers = config.DesktopModifiers;
         s_moveModifiers = config.MoveModifiers;
     }

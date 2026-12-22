@@ -29,8 +29,10 @@ static class Log
 
     [System.Diagnostics.Conditional("DEBUG")]
     public static void Error(string message) => Write(LogLevel.Error, message);
+
     [System.Diagnostics.Conditional("DEBUG")]
     public static void Info(string message) => Write(LogLevel.Info, message);
+
     [System.Diagnostics.Conditional("DEBUG")]
     public static void Debug(string message) => Write(LogLevel.Debug, message);
 
